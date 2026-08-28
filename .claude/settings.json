@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.development)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.test)",
+      "Read(**/*.pem)",
+      "Read(**/*.pfx)",
+      "Read(**/*.p12)",
+      "Read(**/id_rsa)",
+      "Read(**/id_ed25519)",
+      "Read(**/id_ecdsa)",
+      "Read(**/id_dsa)",
+      "Read(**/.git-credentials)",
+      "Read(**/.netrc)",
+      "Read(**/.npmrc)",
+      "Read(**/credentials.json)",
+      "Read(**/secrets.json)",
+      "Read(**/secrets.yml)",
+      "Read(**/secrets.yaml)",
+      "Read(**/service-account*.json)",
+      "Read(**/.aws/**)",
+      "Read(**/.gnupg/**)",
+      "Read(**/.kube/**)",
+      "Read(**/.config/gh/**)",
+      "Read(**/.docker/config.json)",
+      "Grep(**/.env)",
+      "Grep(**/.env.local)",
+      "Grep(**/.env.*.local)",
+      "Grep(**/.env.production)",
+      "Grep(**/.env.development)",
+      "Grep(**/.env.staging)",
+      "Grep(**/.env.test)",
+      "Grep(**/*.pem)",
+      "Grep(**/*.pfx)",
+      "Grep(**/*.p12)",
+      "Grep(**/id_rsa)",
+      "Grep(**/id_ed25519)",
+      "Grep(**/id_ecdsa)",
+      "Grep(**/id_dsa)",
+      "Grep(**/.git-credentials)",
+      "Grep(**/.netrc)",
+      "Grep(**/.npmrc)",
+      "Grep(**/credentials.json)",
+      "Grep(**/secrets.json)",
+      "Grep(**/secrets.yml)",
+      "Grep(**/secrets.yaml)",
+      "Grep(**/service-account*.json)",
+      "Grep(**/.aws/**)",
+      "Grep(**/.gnupg/**)",
+      "Grep(**/.kube/**)",
+      "Grep(**/.config/gh/**)",
+      "Grep(**/.docker/config.json)",
+      "Glob(**/.env)",
+      "Glob(**/.env.local)",
+      "Glob(**/.env.*.local)",
+      "Glob(**/.env.production)",
+      "Glob(**/.env.development)",
+      "Glob(**/.env.staging)",
+      "Glob(**/.env.test)",
+      "Glob(**/*.pem)",
+      "Glob(**/*.pfx)",
+      "Glob(**/*.p12)",
+      "Glob(**/id_rsa)",
+      "Glob(**/id_ed25519)",
+      "Glob(**/id_ecdsa)",
+      "Glob(**/id_dsa)",
+      "Glob(**/.git-credentials)",
+      "Glob(**/.netrc)",
+      "Glob(**/.npmrc)",
+      "Glob(**/credentials.json)",
+      "Glob(**/secrets.json)",
+      "Glob(**/secrets.yml)",
+      "Glob(**/secrets.yaml)",
+      "Glob(**/service-account*.json)",
+      "Glob(**/.aws/**)",
+      "Glob(**/.gnupg/**)",
+      "Glob(**/.kube/**)",
+      "Glob(**/.config/gh/**)",
+      "Glob(**/.docker/config.json)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "command": "sh -c 'h=\"$CLAUDE_PROJECT_DIR/.claude/hooks/session_start_context.py\"; [ -r \"$h\" ] || { echo \"[Finora guard] SessionStart context hook NOT ACTIVE: cannot read $h (CLAUDE_PROJECT_DIR=$CLAUDE_PROJECT_DIR)\" >&2; exit 0; }; command -v python3 >/dev/null 2>&1 || { echo \"[Finora guard] SessionStart context hook NOT ACTIVE: python3 not found on PATH\" >&2; exit 0; }; exec python3 \"$h\"'"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "command": "sh -c 'h=\"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_tool_use_guard.py\"; [ -r \"$h\" ] || { echo \"[Finora guard] WARNING: PreToolUse guard NOT ACTIVE - local enforcement is OFF for this tool call: cannot read $h (CLAUDE_PROJECT_DIR=$CLAUDE_PROJECT_DIR)\" >&2; exit 0; }; command -v python3 >/dev/null 2>&1 || { echo \"[Finora guard] WARNING: PreToolUse guard NOT ACTIVE - local enforcement is OFF for this tool call: python3 not found on PATH\" >&2; exit 0; }; exec python3 \"$h\"'"
+          }
+        ]
+      }
+    ]
+  }
+}
