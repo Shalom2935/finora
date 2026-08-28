@@ -39,6 +39,29 @@ recorded (as a requirement update and/or an ADR).
 > **`OQ-0009` and `OQ-0010` are still not addressed.** `OQ-0012` is newly
 > opened, non-blocking.
 
+> **2026-08-28, later still — two further corrections from the Human Owner
+> directly. Both notes above are preserved as filed; neither is rewritten.**
+>
+> 1. **`OQ-0008` is RE-DECIDED, not merely resolved.** The answer recorded in
+>    [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md)
+>    was corrected by the Owner the same day. The **ACET Delivery Controller**
+>    (the ACET Engineering Lead acting in that capacity) is now **both
+>    Accountable and Responsible** for merging an internal PR into `develop`;
+>    the three independent reviewers are **Consulted**; the **Human Owner is
+>    Informed only and is explicitly not a gate**. **A PR targeting `develop`
+>    must never require Human Owner review or Human Owner merge.** The Delivery
+>    Controller is **active now** — the deferral to a "BOOT-002" is superseded
+>    and no such work order exists or is awaited. **`main` is unchanged: the
+>    Human Owner merges it, and no agent ever may.** See
+>    [OQ-0008 below](#oq-0008--no-accountable-merger-for-develop--resolved-2026-08-28-re-decided-the-same-day).
+> 2. **`OQ-0011`'s answer is partly superseded.** ADR-0005 **§2** — "no push
+>    before final independent PASS" — is replaced by a **continuous-integration
+>    lifecycle**: commit frequently, push continuously, open the draft PR early,
+>    review **the PR**, rerun the reviews after each fix, and gate **only the
+>    merge into `develop`**. **ADR-0005's disclosure clauses (§1, §3, §4, §5)
+>    remain fully in force**, and §3 now binds at **every** push. See
+>    [OQ-0011 below](#oq-0011--publishing-adr-0003-in-a-public-repository--resolved-2026-08-28-2-of-the-answer-superseded-the-same-day).
+
 | ID | Question | Addressed to | Raised by | Raised in | Status |
 |---|---|---|---|---|---|
 | OQ-0001 | Is Finora single-user only, or should household/multi-user use be considered? | Product Owner | Requirements Engineer | BOOT-001 | Open |
@@ -48,10 +71,10 @@ recorded (as a requirement update and/or an ADR).
 | OQ-0005 | What does "avoid reckless decisions" concretely mean — a warning, a hard block, a spending limit, something else? | Product Owner | Requirements Engineer | BOOT-001 | Open |
 | OQ-0006 | What target platform(s) (web, mobile, desktop) is the MVP expected to run on? | Product Owner | Requirements Engineer | BOOT-001 | Open |
 | OQ-0007 | An admin-capable GitHub identity is reachable from the agent's shell via a single ordinary `Bash` call, and an admin identity can delete the branch protection that the QA and security reviews both rely on as the authoritative control. Does the Owner (a) scope that credential out of the agent's reach, (b) explicitly accept the risk with rationale, or (c) take some middle path? | **Owner only** — relayed by the Product Owner 2026-08-28, **confirmed by the Human Owner the same day** | Failure Reviewer (FR-01), recorded by Project Scribe | BOOT-001 | **Resolved 2026-08-28 by the Human Owner — PENDING confirmation by the three independent cycle-4 reviewers.** Boundary decided (option (a)) **and acted on**; recorded as `Accepted` in [ADR-0003](../decisions/ADR-0003-github-identity-escalation-risk.md) **for the boundary decision only** — residual risk class reduced, not eliminated. Evidence is attestation plus read-only corroboration, **not** independent filesystem proof. |
-| OQ-0008 | Who is Accountable for merging a PR into `develop`? The RACI row has no `A` and no `R`, `CLAUDE.md` section 9 forbids any agent from merging there, and issue #1 section 5.G deliberately declines `CODEOWNERS` so the Owner is not pulled into every internal PR — so every work order currently terminates in a PR nobody is both authorized and assigned to merge. | Owner / Product Owner | Failure Reviewer (FR-08), recorded by Project Scribe | BOOT-001 | **Resolved 2026-08-28 by the Human Owner** (relayed by the Product Owner; Owner-confirmed the same day) — [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md) |
+| OQ-0008 | Who is Accountable for merging a PR into `develop`? The RACI row has no `A` and no `R`, `CLAUDE.md` section 9 forbade any agent from merging there, and issue #1 section 5.G deliberately declines `CODEOWNERS` so the Owner is not pulled into every internal PR — so every work order then terminated in a PR nobody was both authorized and assigned to merge. | Owner / Product Owner | Failure Reviewer (FR-08), recorded by Project Scribe | BOOT-001 | **Resolved 2026-08-28 by the Human Owner, then RE-DECIDED by the Human Owner the same day.** Current answer: **ACET Delivery Controller = A and R**, reviewers Consulted, **Human Owner Informed only and not a gate**, role **active now** — [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md), superseding amendment. |
 | OQ-0009 | Should the independent security review be folded into the work-order acceptance criteria? The Definition of Done mandates it, but issue #1 section 8 criterion 14 asks only for a QA report and a failure-review report, so security findings map to no acceptance criterion. | Product Owner | Failure Reviewer (FR-15), recorded by Project Scribe | BOOT-001 | Open |
 | OQ-0010 | The `work-order` and `decision-request` GitHub labels declared by the issue templates do not exist in the repository. Does the Owner create them, or does a follow-up work order authorize an agent to? | Owner | Failure Reviewer (FR-19), recorded by Project Scribe | BOOT-001 | Open |
-| OQ-0011 | `Shalom2935/finora` is a **public** repository. Committing and pushing BOOT-001 therefore publishes [`ADR-0003`](../decisions/ADR-0003-github-identity-escalation-risk.md) — a description of a weakness in the Owner's own workstation configuration — to anyone on the internet. Does the Owner (a) publish it as written, (b) reduce the in-repo record to a minimal pointer and convey the specifics privately, or (c) hold the push until the credential is scoped out of the agent's reach? | **Owner only** — relayed by the Product Owner 2026-08-28, **confirmed by the Human Owner the same day** | Security Reviewer (SEC-20), recorded by Project Scribe | BOOT-001 | **Resolved 2026-08-28 by the Human Owner** — [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) |
+| OQ-0011 | `Shalom2935/finora` is a **public** repository. Committing and pushing BOOT-001 therefore publishes [`ADR-0003`](../decisions/ADR-0003-github-identity-escalation-risk.md) — a description of a weakness in the Owner's own workstation configuration — to anyone on the internet. Does the Owner (a) publish it as written, (b) reduce the in-repo record to a minimal pointer and convey the specifics privately, or (c) hold the push until the credential is scoped out of the agent's reach? | **Owner only** — relayed by the Product Owner 2026-08-28, **confirmed by the Human Owner the same day** | Security Reviewer (SEC-20), recorded by Project Scribe | BOOT-001 | **Resolved 2026-08-28 by the Human Owner** — [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md). **Partly superseded the same day:** §2's push gate is replaced by the continuous-integration lifecycle; **§1, §3, §4 and §5 remain fully in force**, with §3 now binding at every push. |
 | OQ-0012 | The ACET machine account's GitHub token carries a `workflow` scope. BOOT-001 needs no CI — issue #1 section 7 authorizes none — so the scope is broader than the work order requires. Should a future work order reduce the token's scope to the minimum the automation actually needs? | Owner | Engineering Lead (credential-boundary verification, 2026-08-28), recorded by Project Scribe | BOOT-001 | **Open — non-blocking.** Not a BOOT-001 blocker; a scope-reduction candidate for a future work order. See [below](#oq-0012--acet-token-scope-is-broader-than-boot-001-requires). |
 
 ## Blocking questions
@@ -215,7 +238,38 @@ this public repository was `OQ-0011`, below. It is now **Resolved** by
 [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) —
 which does **not** resolve this question.
 
-### OQ-0008 — no accountable merger for `develop` — **RESOLVED 2026-08-28**
+### OQ-0008 — no accountable merger for `develop` — **RESOLVED 2026-08-28, RE-DECIDED the same day**
+
+> **Re-decided 2026-08-28 by the Human Owner, directly.** The answer first
+> recorded below is **no longer the answer**. It is preserved unrewritten,
+> because a question that was decided one way and then re-decided by the same
+> authority is exactly the kind of thing a record must not quietly flatten.
+>
+> **The current answer:**
+>
+> | Target | Accountable | Responsible | Consulted | Informed |
+> |---|---|---|---|---|
+> | Merge to `develop` | **ACET Delivery Controller** | **ACET Delivery Controller** (the ACET Engineering Lead acting in that capacity) | independent QA, Security and Failure reviewers | **Human Owner — informed only, explicitly NOT a gate**; Product Owner |
+> | Merge to `main` | **Human Owner** | **Human Owner** | — | — |
+>
+> - **PRs targeting `develop` are internal and must never require Human Owner
+>   review or Human Owner merge.**
+> - Once all required checks and independent reviews **PASS**, the Delivery
+>   Controller **must** update the PR body with final evidence, mark the PR
+>   ready, merge into `develop` with the repository-approved merge method,
+>   verify `develop` advanced as expected, verify `main` is unchanged, and report
+>   the completed integration.
+> - **The Delivery Controller is active now.** The "installed by BOOT-002"
+>   deferral recorded below is superseded; no such work order exists or is
+>   awaited.
+> - **`main` is untouched by the correction:** the Human Owner merges it via a
+>   production release PR, and **no agent may ever merge `main`** — absolute and
+>   unwaivable.
+>
+> Recorded in
+> [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md)'s
+> dated superseding section and Status history. **The text below is the record
+> as first filed on 2026-08-28.**
 
 Source evidence: **FR-08** in the failure review, which also corrects a factual
 error in [`docs/quality/BOOT-001-qa-report.md`](../quality/BOOT-001-qa-report.md)
@@ -238,15 +292,37 @@ with two absolutes: **agents may never merge `main`**, and **the Owner must not
 be required for routine `develop` integration**. The second is the explicit
 rejection of one of the two answers this question recorded as plausible.
 
-**The Delivery Controller is installed by BOOT-002, not by BOOT-001.** Until
+~~**The Delivery Controller is installed by BOOT-002, not by BOOT-001.** Until
 then, direct PR merge stays **denied** to every agent — `CLAUDE.md` section 9
 and the local guard are unchanged on that point. An accountability decision on
 paper does not confer a capability, and conferring it inside BOOT-001 would be
-the scope expansion `CLAUDE.md` section 9 prohibits.
-[`docs/governance/raci.md`](../governance/raci.md) now carries the resolved rows
-and says plainly that the Responsible party cannot yet act.
+the scope expansion `CLAUDE.md` section 9 prohibits.~~
+**Superseded 2026-08-28 by the Human Owner** — see the callout at the top of
+this section. The Delivery Controller is **active now**; there is no BOOT-002 and
+nothing is awaited. [`docs/governance/raci.md`](../governance/raci.md) carries
+the corrected rows.
 
-### OQ-0011 — publishing ADR-0003 in a public repository — **RESOLVED 2026-08-28**
+### OQ-0011 — publishing ADR-0003 in a public repository — **RESOLVED 2026-08-28, §2 of the answer superseded the same day**
+
+> **Amended 2026-08-28 by the Human Owner, directly.** **ADR-0005 §2 — "no push
+> is permitted before final independent PASS" — is superseded** by a
+> continuous-integration lifecycle: builders commit frequently and push
+> continuously, a draft PR to `develop` is opened after the first meaningful
+> push and kept updated, QA/Security/Failure review **the PR**, findings route to
+> the responsible implementation agents, the reviews rerun after each fix, and
+> **only the merge into `develop` is gated**.
+>
+> **The disclosure clauses are untouched and remain fully in force:** §1 (Finora
+> stays public), §3 (remove host/account-specific operational detail), §4 (keep
+> the controls and regression tests public) and §5 (security never depends on
+> hiding the hook implementation). **§3 now binds at every push**, not once
+> before a final one — and the dependency below, that each reviewer redacts its
+> **own** report, is correspondingly more urgent. The cost of the change —
+> publication precedes those redactions — is recorded in ADR-0005's amendment
+> and was accepted by the Owner.
+>
+> **Point 2 in the numbered list below is therefore history.** It is preserved
+> unrewritten; points 1 and 3–5 are current.
 
 **Answered by the Human Owner on 2026-08-28** — relayed by the Product Owner
 and confirmed by the Owner the same day ("I confirm those are my decision") —
@@ -255,9 +331,11 @@ recorded in
 answer is not any of the three options below verbatim:
 
 1. **Finora remains public.** Visibility is not changed.
-2. **No push is permitted before final independent PASS.** The push, not the PR
-   and not the merge, is the publication event — so the push is gated on all
-   three independent reviews returning PASS.
+2. ~~**No push is permitted before final independent PASS.** The push, not the
+   PR and not the merge, is the publication event — so the push is gated on all
+   three independent reviews returning PASS.~~ **Superseded 2026-08-28** — see
+   the callout above. Reviews gate the **merge into `develop`**, not the commit,
+   the push, or the draft PR.
 3. **Remove host/account-specific operational details that provide no public
    value** — the reproducible construction, machine paths, and step-by-step
    sequences whose only use is against this workstation.
@@ -278,8 +356,10 @@ three review reports, which **the Scribe may not edit**. Each reviewer redacts
 its own report in the next review cycle; until that happens the redaction is
 partial and the change set still carries the mechanism. This is tracked in
 [`docs/status/BOOT-001-status.md`](../status/BOOT-001-status.md) so it is not
-forgotten between cycles, and it is a precondition of the push gate in point 2
-having its intended effect.
+forgotten between cycles. ~~It is a precondition of the push gate in point 2
+having its intended effect.~~ **Since 2026-08-28 there is no push gate behind
+it** — the branch is pushed continuously, so the detail is already public and
+the redaction is owed at the next cycle rather than before a future push.
 
 **The record below is preserved as filed**, because the reasoning the decision
 was taken against is part of the audit trail.

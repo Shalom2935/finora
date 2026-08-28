@@ -145,11 +145,56 @@ def env_with_path(path_dir, include_real_git=True):
     return env
 
 
+def make_bin_without_gh():
+    """A PATH directory that provides `git` but genuinely NO `gh`.
+
+    `env_with_path(dir, include_real_git=True)` appends the directory `git`
+    lives in -- which on most systems (`/usr/bin`) is also where `gh` lives,
+    so a PATH built that way still resolves a REAL `gh`. A fixture asserting
+    "fails closed when `gh` is absent" must not depend on that coincidence,
+    or it passes for the wrong reason: the real `gh` merely being
+    unauthenticated. `git` is symlinked in individually so the git-side
+    probes still work.
+    """
+    tmp = tempfile.mkdtemp(prefix="finora-hook-nogh-")
+    real_git = shutil.which("git")
+    if real_git:
+        os.symlink(real_git, os.path.join(tmp, "git"))
+    return tmp
+
+
+EXPECTED_ACTOR_LOGIN = "acet534bot-stack"
+
 # A fake `gh` that reports the expected ACET machine account. Used so the
 # "identity verified" ALLOW path is tested deterministically, without a
 # network call and without depending on who the live `gh` is authenticated as
 # (FR-06: the suite must be reproducible for the Owner and for future CI).
 FAKE_GH_EXPECTED_ACTOR = 'if [ "$1" = "api" ]; then echo "acet534bot-stack"; exit 0; fi\nexit 0\n'
+
+
+def fake_gh(login=EXPECTED_ACTOR_LOGIN, base_json='{"baseRefName":"develop"}',
+            base_rc=0, base_stderr=""):
+    """Shim body for a `gh` that answers BOTH probes the guard makes.
+
+    `gh api user --jq .login`      -> `login`
+    `gh pr view N --json baseRefName` -> `base_json` on stdout, `base_rc` exit
+
+    Every fail-closed path of the Delivery-Controller class is expressible as
+    a variation of these two answers, which is why the fixtures below never
+    need the network, the live account, or the real repository.
+    """
+    lines = [
+        'if [ "$1" = "api" ]; then echo "%s"; exit 0; fi' % login,
+        'if [ "$1" = "pr" ] && [ "$2" = "view" ]; then',
+    ]
+    if base_stderr:
+        lines.append("  echo '%s' 1>&2" % base_stderr)
+    if base_json is not None:
+        lines.append("  echo '%s'" % base_json)
+    lines.append("  exit %d" % base_rc)
+    lines.append("fi")
+    lines.append("exit 0")
+    return "\n".join(lines)
 
 
 def main():
@@ -1375,8 +1420,8 @@ def main():
     # spurious secret match, or the reason shown to the operator would be a
     # lie and the push rule would look like it had been replaced.
     def reason_case(name, expect_denied, stdin_text, must_contain=None,
-                    must_not_contain=None):
-        proc = run_hook(stdin_text)
+                    must_not_contain=None, env=None):
+        proc = run_hook(stdin_text, env=env)
         denied = is_denied(proc)
         reason = ""
         if proc.stdout.strip():
@@ -1403,10 +1448,106 @@ def main():
         True, bash_payload("git show HEAD:.env"),
         must_contain="likely-secret path '.env'")
 
+    # ------------------------------------------------------------------
+    # Redirection operands must not change the DECISION.
+    #
+    # `shlex(punctuation_chars=True)` split `2>&1` into `['2', '>&', '1']`,
+    # so the file DESCRIPTOR was emitted as a positional argument and every
+    # grammar with a strict positional count saw one extra operand:
+    # `git push -u origin wo/X` was allowed and `git push -u origin wo/X 2>&1`
+    # was denied with "supplies 3 positional argument(s)". `git status` has no
+    # positional count, so it masked the bug. `2>&1` is how every builder
+    # captures stderr, so this hit constantly and had nothing to do with
+    # policy.
+    #
+    # Each spelling is asserted on BOTH a strict-grammar command (`git push`,
+    # exactly two positionals) and a loose one (`git status`), and the
+    # must-stay-denied rows assert the fix cannot be used to smuggle anything:
+    # a redirection may not turn a denial into an allow either.
+    # ------------------------------------------------------------------
+    REDIRECTIONS = ["2>&1", "2>/dev/null", "1>&2", "&>/dev/null", "2>&1 | tail -5"]
+    for redirection in REDIRECTIONS:
+        case(
+            f"allow: `git push -u origin wo/... {redirection}` -- a redirection "
+            "is not a positional argument (strict-grammar command)",
+            False,
+            bash_payload(f"git push -u origin wo/BOOT-001-governance {redirection}"),
+        )
+        case(
+            f"allow: `git status {redirection}` -- unchanged by the redirection "
+            "(loose-grammar command)",
+            False,
+            bash_payload(f"git status {redirection}"),
+        )
+    for redirection in REDIRECTIONS:
+        case(
+            f"deny: `git push --force origin main {redirection}` -- a "
+            "redirection cannot turn a denial into an allow",
+            True,
+            bash_payload(f"git push --force origin main {redirection}"),
+        )
+        case(
+            f"deny: `git push origin main {redirection}` -- the protected-branch "
+            "rule survives the redirection",
+            True,
+            bash_payload(f"git push origin main {redirection}"),
+        )
+    # Descriptor stripping is bash's rule, not "drop any digit": these three
+    # pin the boundaries of it.
+    case(
+        "allow: `git commit -m \"see 2>&1 for details\"` -- a redirection inside "
+        "a QUOTED value is message text, not a redirection",
+        False,
+        bash_payload('git commit -m "see 2>&1 for details"'),
+    )
+    case(
+        "deny: `git push origin main 2 >&1` -- a SPACE-separated digit is a "
+        "word, not a descriptor (bash agrees), so it is still counted",
+        True,
+        bash_payload("git push origin main 2 >&1"),
+    )
+    case(
+        "allow: `cat README.md >2` -- `2` after `>` is the output FILENAME, "
+        "not a descriptor, so it is not stripped",
+        False,
+        bash_payload("cat README.md >2"),
+    )
+    # The redirection OPERAND is still scanned once the descriptor is gone:
+    # stripping the descriptor must not strip the rule that follows it.
+    for command in ("cat 0<.env", "cat 2<.env", "tee 1>.env",
+                    "git push -u origin wo/BOOT-001-governance 2>.env"):
+        case(
+            f"deny: `{command}` -- a descriptor-prefixed redirection operand is "
+            "still checked against the secret-path rule",
+            True, bash_payload(command),
+        )
+    for command in (
+        "echo hi 2>&1; git push --force origin main",
+        "git push -u origin wo/BOOT-001-governance 2>&1 && git push origin main",
+        "sh -c 'git push --force origin main 2>&1'",
+        "terraform apply 2>&1",
+        "gh auth token 2>&1",
+    ):
+        case(
+            f"deny: `{command}` -- redirections do not hide a later or nested "
+            "denial",
+            True, bash_payload(command),
+        )
+    case(
+        "allow: `grep -rn '2>&1' docs/` -- a redirection inside a search "
+        "PATTERN is data, not a redirection",
+        False, bash_payload("grep -rn '2>&1' docs/"),
+    )
+    reason_case(
+        "deny: `gh pr merge 2>&1` reads as BARE `gh pr merge` exactly as bash "
+        "would run it, and is denied for naming no pull request",
+        True, bash_payload("gh pr merge 2>&1"),
+        must_contain="names no pull request")
+
     # --- Missing gh CLI: mutating gh command must fail closed ---
-    bin_no_gh = make_fake_bin({})
+    bin_no_gh = make_bin_without_gh()
     cleanup_dirs.append(bin_no_gh)
-    env_no_gh = env_with_path(bin_no_gh)
+    env_no_gh = {"PATH": bin_no_gh}
     case(
         "deny: mutating gh command when gh is missing (fail closed)",
         True,
@@ -1439,6 +1580,201 @@ def main():
         bash_payload("gh issue create --title x --body y"),
         env=env_wrong_actor,
     )
+
+    # ------------------------------------------------------------------
+    # Delivery-Controller PR class (Owner decision, 2026-08-28).
+    #
+    # A pull request based on `develop` is INTERNAL: after every applicable
+    # independent review and check has passed, the Delivery Controller edits
+    # the body, marks it ready, and merges it. The Human Owner reviews and
+    # merges only a release PR from `develop` to `main`.
+    #
+    # This is the most dangerous capability in the guard, so the DENY fixtures
+    # outnumber the ALLOW ones several times over. Every one of them uses a
+    # fake `gh` on `PATH` and pipes JSON to the guard's stdin, so NOTHING here
+    # touches the live repository and `gh pr merge` is never executed.
+    #
+    # The ALLOW rows are the whole authorized surface; anything not listed
+    # there is denied by absence, as everywhere else in this file.
+    # ------------------------------------------------------------------
+    def delivery_env(**shim):
+        path_dir = make_fake_bin({"gh": fake_gh(**shim)})
+        cleanup_dirs.append(path_dir)
+        return {"PATH": path_dir}
+
+    env_base_develop = delivery_env()
+    env_base_main = delivery_env(base_json='{"baseRefName":"main"}')
+    env_base_release = delivery_env(base_json='{"baseRefName":"release/1.0"}')
+    env_base_errors = delivery_env(base_json=None, base_rc=1,
+                                   base_stderr="network unreachable")
+    env_base_malformed = delivery_env(base_json="not json {")
+    env_base_empty = delivery_env(base_json="")
+    env_base_null = delivery_env(base_json='{"baseRefName":null}')
+    env_base_blank = delivery_env(base_json='{"baseRefName":"   "}')
+    env_base_not_object = delivery_env(base_json='["develop"]')
+    env_base_missing_field = delivery_env(base_json='{"headRefName":"wo/x"}')
+    env_delivery_wrong_actor = delivery_env(login="someone-else")
+
+    # --- ALLOW: the exact sequence the Owner's decision authorizes ---------
+    for command in (
+        "gh pr edit 2 --body-file /tmp/b.md",
+        "gh pr ready 2",
+        "gh pr merge 2 --squash",
+        "gh pr merge 2 --merge --delete-branch",
+        "gh pr merge 2 --squash --delete-branch",
+    ):
+        case(
+            f"allow: `{command}` on a PR whose base ref VERIFIES as `develop` "
+            "(fake gh shim, hermetic)",
+            False, bash_payload(command), env=env_base_develop,
+        )
+    case(
+        "allow: `gh pr merge 2 --squash 2>&1` -- the redirection fix and the "
+        "merge class compose",
+        False, bash_payload("gh pr merge 2 --squash 2>&1"), env=env_base_develop,
+    )
+
+    # --- DENY: base ref is `main` -- the unwaivable row -------------------
+    for command in (
+        "gh pr edit 2 --body-file /tmp/b.md",
+        "gh pr ready 2",
+        "gh pr merge 2 --squash",
+        "gh pr merge 2 --merge --delete-branch",
+    ):
+        reason_case(
+            f"deny: `{command}` when the base ref is `main` (production is the "
+            "Human Owner's, never an agent's)",
+            True, bash_payload(command), env=env_base_main,
+            must_contain="base ref is 'main'")
+    reason_case(
+        "deny: `gh pr merge 2 --squash` when the base ref is neither `develop` "
+        "nor `main` -- only `develop` is delegated",
+        True, bash_payload("gh pr merge 2 --squash"), env=env_base_release,
+        must_contain="base ref is 'release/1.0'")
+
+    # --- DENY: the base ref cannot be POSITIVELY verified ------------------
+    # Every row here is a different way for the probe to fail to produce a
+    # trustworthy `baseRefName`. All of them deny; none of them infer.
+    for label, unverifiable_env, needle in (
+        ("`gh pr view` exits non-zero (network/API failure)", env_base_errors,
+         "could NOT be determined"),
+        ("`gh pr view` returns malformed JSON", env_base_malformed,
+         "not valid JSON"),
+        ("`gh pr view` returns no output at all", env_base_empty,
+         "returned no output"),
+        ("`baseRefName` is JSON null", env_base_null,
+         "no usable `baseRefName`"),
+        ("`baseRefName` is blank", env_base_blank,
+         "no usable `baseRefName`"),
+        ("the response is a JSON array, not an object", env_base_not_object,
+         "not an object"),
+        ("the response omits `baseRefName` entirely", env_base_missing_field,
+         "no usable `baseRefName`"),
+    ):
+        reason_case(
+            f"deny: `gh pr merge 2 --squash` when {label} -- an unverifiable "
+            "base is treated exactly like a forbidden one",
+            True, bash_payload("gh pr merge 2 --squash"), env=unverifiable_env,
+            must_contain=needle)
+    case(
+        "deny: `gh pr merge 2 --squash` when `gh` is absent from PATH -- the "
+        "base ref cannot be read at all (fail closed)",
+        True, bash_payload("gh pr merge 2 --squash"), env=env_no_gh,
+    )
+    for command in ("gh pr merge 2 --squash", "gh pr ready 2",
+                    "gh pr edit 2 --body-file /tmp/b.md"):
+        case(
+            f"deny: `{command}` with a WRONG actor identity -- a merge is a "
+            "mutating operation and still requires the ACET machine account",
+            True, bash_payload(command), env=env_delivery_wrong_actor,
+        )
+
+    # --- DENY: `--admin`, unconditionally ---------------------------------
+    # `--admin` bypasses required status checks and required reviews, which
+    # ARE the gate the Owner's decision preserves. Denied even with a verified
+    # identity and a verified `develop` base.
+    for command in ("gh pr merge 2 --admin",
+                    "gh pr merge 2 --squash --admin",
+                    "gh pr merge --admin",
+                    "gh pr merge 2 --admin --delete-branch"):
+        reason_case(
+            f"deny: `{command}` -- `--admin` is denied unconditionally, "
+            "including on a verified `develop` PR",
+            True, bash_payload(command), env=env_base_develop,
+            must_contain="--admin` is denied unconditionally")
+
+    # --- DENY: no explicit PR number, or an unresolvable one ---------------
+    for command, needle in (
+        ("gh pr merge", "names no pull request"),
+        ("gh pr ready", "names no pull request"),
+        ("gh pr edit", "names no pull request"),
+        ("gh pr merge --squash", "names no pull request"),
+        ("gh pr merge https://github.com/o/r/pull/2 --squash",
+         "is not a plain pull-request number"),
+        ("gh pr merge wo/BOOT-001-governance --squash",
+         "is not a plain pull-request number"),
+        ("gh pr merge 2 3 --squash", "positional argument(s)"),
+    ):
+        reason_case(
+            f"deny: `{command}` -- the target PR must be named explicitly so "
+            "its base ref can be verified",
+            True, bash_payload(command), env=env_base_develop,
+            must_contain=needle)
+
+    # --- DENY: everything outside the narrow option tables ----------------
+    for command in (
+        "gh pr merge 2",                       # no merge method
+        "gh pr merge 2 --squash --merge",      # ambiguous merge method
+        "gh pr merge 2 --rebase",              # not a repository-approved method
+        "gh pr merge 2 --auto --squash",       # defers the merge past the check
+        "gh pr merge 2 --squash --repo o/r",   # re-selects the repository
+        "gh pr merge 2 --sq",                  # abbreviated long option
+        "gh pr merge 2 -s",                    # short options are not in the table
+        "gh pr merge 2 --squash --body-file /tmp/b.md",
+        "gh pr ready 2 --undo",
+        "gh pr edit 2",                        # no --body-file
+        "gh pr edit 2 --base main",            # would RETARGET the PR
+        "gh pr edit 2 --add-label x",
+        "gh pr close 2",
+        "gh pr reopen 2",
+    ):
+        case(
+            f"deny: `{command}` -- outside the Delivery-Controller grammar",
+            True, bash_payload(command), env=env_base_develop,
+        )
+    case(
+        "deny: `gh pr edit 2 --body-file .env` -- the body-file operand is "
+        "still a path and still hits the secret-path rule",
+        True, bash_payload("gh pr edit 2 --body-file .env"), env=env_base_develop,
+    )
+
+    # --- DENY: the `gh api` merge equivalents stay closed ------------------
+    # The sanctioned path is `gh pr merge`, precisely because it is the one
+    # with a verifiable base ref. These carry none.
+    for command in (
+        "gh api -X PUT repos/o/r/pulls/2/merge",
+        "gh api --method PUT repos/o/r/pulls/2/merge",
+        "gh api graphql -f query=mutation{mergePullRequest}",
+        "gh api graphql -F query=@merge.graphql",
+    ):
+        case(
+            f"deny: `{command}` -- an API merge carries no base-ref check",
+            True, bash_payload(command), env=env_base_develop,
+        )
+
+    # --- DENY: the merge class does not survive a wrapper or an override ---
+    for command in (
+        "env -u GH_CONFIG_DIR gh pr merge 2 --squash",
+        "GH_TOKEN=x gh pr merge 2 --squash",
+        "timeout 5 setsid sudo gh pr merge 2 --admin",
+        'bash -o pipefail -c "gh pr merge 2 --admin"',
+        "gh --config-dir /tmp/c pr merge 2 --squash",
+    ):
+        case(
+            f"deny: `{command}` -- identity/config re-selection is denied "
+            "whatever the wrapped command is, merge included",
+            True, bash_payload(command), env=env_base_develop,
+        )
 
     # ------------------------------------------------------------------
     # FR-02: the registered hook command must never brick a session.

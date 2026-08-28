@@ -2,7 +2,32 @@
 Every PR traces to a work order. Fill in every section — an empty section
 reads as "not considered", not as "not applicable". If a section truly
 doesn't apply, say so explicitly and why.
+
+THIS PR BODY IS A LIVING ARTIFACT, NOT AN END-OF-WORK REPORT.
+Open it as a draft after the first meaningful push and keep it updated as the
+work proceeds. QA, Security and Failure review THIS PR; their findings go to
+the responsible implementation agents, who fix, commit and push to the same
+branch, after which the reviews rerun. Sections below are expected to change
+between cycles — say which cycle a verdict comes from.
+
+A PR TARGETING `develop` IS INTERNAL. It must never require Human Owner review
+or Human Owner merge. Once all required checks and independent reviews PASS,
+the ACET Delivery Controller updates this body with the final evidence, marks
+the PR ready, merges it into `develop`, verifies that `develop` advanced as
+expected and that `main` is unchanged, and reports the completed integration.
+
+A PR TARGETING `main` IS A PRODUCTION RELEASE PR. Only the Human Owner reviews
+and merges it. No agent may ever merge `main`.
 -->
+
+## PR type and merge path
+
+- [ ] Internal PR to `develop` — merged by the **ACET Delivery Controller**
+      after all required checks and independent reviews PASS.
+- [ ] Production release PR to `main` — reviewed and merged by the **Human
+      Owner** only. **No agent may ever merge `main`.**
+
+Current review cycle: `<n>` — verdicts below are from cycle `<n>`.
 
 ## Work order
 
@@ -43,7 +68,9 @@ only the latest review cycle when several have run, defeats the control.
 
 QA verdict line, finding count and severity breakdown, and the path of the
 committed QA report (`docs/quality/<WORK-ORDER-ID>-qa-report.md`) — or
-"not yet run" if this PR is opened before review per the work-order protocol.
+"not yet run" if this PR is opened before review, which is the normal case: the
+draft PR is opened after the first meaningful push and the review runs against
+it. State which cycle the verdict is from, and how many cycles have run.
 
 ## Security impact
 
@@ -80,3 +107,24 @@ with a link to the decision-request issue if one exists. List every question
 marked **BLOCKING** in `docs/requirements/open-questions.md` here, in one
 place, rather than scattering them through the sections above. Write "none"
 if genuinely none.
+
+**An unresolved decision is not a reason to route this PR to the Human Owner for
+merge.** If it targets `develop`, it is internal: it is merged by the ACET
+Delivery Controller once checks and reviews pass, and anything the Owner needs to
+weigh in on is escalated separately
+(`.github/ISSUE_TEMPLATE/decision-request.md`).
+
+## Merge record — filled in by the ACET Delivery Controller (internal PRs only)
+
+- [ ] All required checks PASS.
+- [ ] All applicable independent reviews PASS (QA, Security, Failure), quoted
+      above from the committed reports, with the cycle count.
+- [ ] PR body updated with final evidence; PR marked ready.
+- [ ] Merged into `develop` with the repository-approved merge method.
+- [ ] `develop` verified at the expected result (state the resulting SHA).
+- [ ] **`main` verified unchanged** (state the SHA, and that it is the
+      pre-merge one).
+- [ ] Completed internal integration reported.
+
+Leave this section untouched on a release PR to `main` — the Human Owner merges
+those, and no agent may ever merge `main`.

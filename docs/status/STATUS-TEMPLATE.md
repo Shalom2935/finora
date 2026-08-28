@@ -1,9 +1,12 @@
 # Status: <WORK-ORDER-ID> — <short title>
 
 - **Work order:** <issue link>
-- **Branch:** `wo/<ID>-<slug>`
-- **PR:** <link, once opened>
-- **Phase:** planned | in progress | in review | PR open | merged to develop | released
+- **Branch:** `wo/<ID>-<slug>` — current head commit `<sha>`
+- **PR:** <link, opened as a draft after the first meaningful push and kept updated>
+- **Phase:** planned | in progress (pushing continuously) | PR open, under review | merged to develop | released
+- **Merge-ready:** yes/no — the single gate is that all required checks and independent reviews PASS
+- **Who merges next:** ACET Delivery Controller (internal PR to `develop`) — **never the Human Owner**; only a release PR to `main` goes to the Owner, and **no agent may ever merge `main`**
+- **`develop` / `main` SHAs:** `<sha>` / `<sha>` (state whether either changed)
 - **Last updated:** YYYY-MM-DD by <role>
 
 ## Summary
@@ -27,9 +30,11 @@ exists.
 |---|---|
 | YYYY-MM-DD | Work order approved |
 | YYYY-MM-DD | Branch created |
-| YYYY-MM-DD | Implementation complete |
-| YYYY-MM-DD | QA / security / failure review complete |
-| YYYY-MM-DD | Draft PR opened |
+| YYYY-MM-DD | First meaningful push |
+| YYYY-MM-DD | Draft PR opened to `develop` |
+| YYYY-MM-DD | Review cycle N — QA / security / failure verdicts; findings routed to implementers |
+| YYYY-MM-DD | Fixes pushed; reviews rerun |
+| YYYY-MM-DD | All checks and reviews PASS; ACET Delivery Controller merged into `develop`; `main` verified unchanged |
 
 ## Blockers / open questions
 

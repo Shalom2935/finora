@@ -1,10 +1,16 @@
 # ADR-0005: Finora stays public; what may and may not be published in it
 
-- **Date:** 2026-08-28
-- **Status:** **Accepted** — decided on 2026-08-28; **confirmed by the Human
-  Owner (`Shalom2935`) the same day** as the Owner's own decision (see
+- **Date:** 2026-08-28 (original record) · **amended 2026-08-28** — §2 only, see
+  [Amendment — 2026-08-28](#amendment--2026-08-28-2-is-superseded-the-disclosure-clauses-are-not).
+- **Status:** **Accepted; §2 superseded 2026-08-28.** Decided on 2026-08-28 and
+  **confirmed by the Human Owner (`Shalom2935`) the same day** as the Owner's own
+  decision (see
   [Decision authority: recorded, escalated, and confirmed](#decision-authority-recorded-escalated-and-confirmed)).
-  Closes `OQ-0011`.
+  Closes `OQ-0011`. **The disclosure clauses — §1 (Finora stays public), §3
+  (remove host/account-specific operational detail), §4 (keep the controls and
+  regression tests public) and §5 (security never depends on hiding the hook
+  implementation) — remain fully in force.** Only §2's "no push before final
+  independent PASS" is superseded.
 - **Decision owner:** **Human Owner (`Shalom2935`)**, confirmed directly on
   2026-08-28, verbatim: "I confirm those are my decision." The **Product Owner
   (ChatGPT Work)** is the **relaying / originating party** — the decision
@@ -22,7 +28,64 @@
     — §C2.0, which independently recorded the repository as public
   - [`docs/requirements/open-questions.md`](../requirements/open-questions.md)
     — `OQ-0011`, now **Resolved by this record**
-  - Branch `wo/BOOT-001-governance` (uncommitted, **unpushed**; no PR exists)
+  - Branch `wo/BOOT-001-governance`, checkpoint commit
+    `3193032a252e87b97d9dd531085521265bfb57af`, **pushed 2026-08-28** under the
+    amendment below; draft PR [#2](https://github.com/Shalom2935/finora/pull/2)
+    open to `develop`
+
+## Amendment — 2026-08-28: §2 is superseded; the disclosure clauses are not
+
+**Added 2026-08-28 as a dated amendment. Section 2 below is kept as filed and
+marked in place; nothing was rewritten.**
+
+**Source of the correction.** The **Human Owner (`Shalom2935`)**, directly in
+session on 2026-08-28. Recorded by the Project Scribe, who did not make it.
+
+**What is superseded — §2 only.** The rule that "no push is permitted before
+final independent PASS" is replaced by a **continuous-integration lifecycle**:
+
+- builders **commit frequently and push the work branch continuously**;
+- after the first meaningful push, a **draft PR to `develop`** is opened or
+  updated;
+- QA, Security and Failure review **the PR**, and failed reviews produce
+  findings assigned to the responsible implementation agents;
+- those agents correct, commit and push again to the same branch, and the
+  **reviews rerun**;
+- **`develop` merges only after all required checks and independent reviews
+  PASS**, performed by the ACET Delivery Controller
+  ([ADR-0004](ADR-0004-merge-authority-delivery-controller.md), as amended);
+- **`main` is merged only by the Human Owner**, through a production release PR.
+
+**Reviews therefore gate the merge, not the commit, the push, or the draft-PR
+creation.** The gate moved from the publication event to the integration event.
+
+**What is not superseded, and is explicitly reaffirmed.** Every disclosure
+clause of this record stands, unchanged and unweakened:
+
+- **§1** — Finora remains public; visibility is not changed by this amendment
+  either.
+- **§3** — host/account-specific operational detail that provides no public
+  value is removed. **This now binds continuously rather than at a single
+  pre-push moment**: because the branch is pushed as work proceeds, §3
+  compliance must hold at **every** push, not just before a final one. The
+  dependency recorded below — that each reviewer redacts its **own** report, and
+  that the Scribe may not do it for them — is unchanged and is now more urgent,
+  not less.
+- **§4** — the guard, the fixtures, the denial classes, the governance rules and
+  the evidence policy stay public.
+- **§5** — **no security property of this repository may depend on hiding the
+  hook implementation.** Unchanged, and still forecloses "redact the guard".
+
+**What this amendment costs, recorded rather than glossed.** §2 existed because
+the push is the irreversible publication event in a public repository, and the
+security review's §10.6.2 judged a partial redaction "security theatre". Under
+continuous push, publication happens **before** the reviewers have redacted
+their own reports, so the host/account-specific detail those three reports carry
+is public from the first push that includes them. That consequence is the
+Owner's to accept, and the Owner has taken the decision knowing it; the Scribe
+records it and does not soften it. The mitigation that remains is §3 applied at
+every push, and the reviewer-owned redaction tracked in
+[`docs/status/BOOT-001-status.md`](../status/BOOT-001-status.md).
 
 ## Context
 
@@ -98,7 +161,16 @@ Visibility is not changed. Option (d) from the security review's §10.6.5 —
 temporarily making the repository private — is **not** taken. No
 repository-administration action is authorized or performed by this record.
 
-### 2. No push is permitted before final independent PASS
+### 2. No push is permitted before final independent PASS — **SUPERSEDED 2026-08-28**
+
+> **Superseded by the Human Owner on 2026-08-28**, by the continuous-integration
+> lifecycle recorded in
+> [Amendment — 2026-08-28](#amendment--2026-08-28-2-is-superseded-the-disclosure-clauses-are-not).
+> **Commits, pushes and draft-PR creation on a `wo/*` branch are not gated by
+> reviews; only the merge into `develop` is.** The text below is preserved as
+> filed, unrewritten, because the reasoning it was decided against is part of the
+> audit trail — and because the cost of superseding it is stated in the
+> amendment. **§1, §3, §4 and §5 of this record are untouched and in force.**
 
 `git push` of `wo/BOOT-001-governance` is the publication event, not PR
 creation and not merge (security review §10.6.3). Therefore **the branch is not
@@ -166,8 +238,12 @@ review's §10.6.2 enumerates the files that carry the mechanism and notes that
 Accordingly:
 
 - **Each reviewer redacts its own report during the next review cycle.** That is
-  the only route by which those three files can be brought into line with §3,
-  and it is a precondition of the §2 push gate having its intended effect.
+  the only route by which those three files can be brought into line with §3.
+  ~~It is a precondition of the §2 push gate having its intended effect.~~
+  **Amended 2026-08-28:** §2 is superseded, so this redaction no longer has a
+  push gate standing behind it — the branch is now pushed continuously. The
+  obligation is **unchanged and more urgent**, because §3 must hold at every
+  push.
 - **This is tracked in
   [`docs/status/BOOT-001-status.md`](../status/BOOT-001-status.md)** so it is
   not forgotten between cycles.
@@ -183,7 +259,7 @@ Accordingly:
 |---|---|
 | **(a) Publish ADR-0003 exactly as written** (`OQ-0011` option a) | Not chosen as stated. It has no integrity cost, but it publishes the targeting information the security review identified as the real residual, and — critically — it would have been reached **by default** at the first push. The decision kept publication but removed the recipe and gated the push. |
 | **(b) Reduce the in-repo record to a minimal pointer, convey specifics privately** (`OQ-0011` option b) | Not chosen. The security review showed it is only coherent as "redact everywhere", which reaches reviewer-owned reports and the guard's own denial message; partial execution costs the Owner clarity and removes approximately none of the exposure. The chosen policy redacts a *category* while keeping the record decidable. |
-| **(c) Hold the push until the credential is scoped** (`OQ-0011` option c) | Partially chosen, on a different trigger. The push **is** held — but the gate is a final independent PASS, not the resolution of `OQ-0007`. Coupling the push to `OQ-0007` would have left BOOT-001 uncommitted indefinitely, which `CLAUDE.md` section 5 identifies as its own failure mode. |
+| **(c) Hold the push until the credential is scoped** (`OQ-0011` option c) | ~~Partially chosen, on a different trigger. The push **is** held — but the gate is a final independent PASS, not the resolution of `OQ-0007`.~~ **Superseded 2026-08-28: the push is no longer held at all.** Coupling the push to `OQ-0007` would have left BOOT-001 uncommitted indefinitely, which `CLAUDE.md` section 5 identifies as its own failure mode — and the Owner's continuous-integration correction removes the remaining hold for the same class of reason. |
 | **(d) Make the repository private for the life of BOOT-001** (security review §10.6.5) | Not chosen. "Finora remains public" is decided explicitly. Visibility is also a repository-administration action reserved to the Human Owner. |
 | Redact the hook implementation or the fixture suite | Explicitly foreclosed by §5. Security that depends on hiding the implementation is not security. |
 
@@ -192,9 +268,14 @@ Accordingly:
 - **Positive:** `OQ-0011` is closed with a policy that is applicable beyond
   BOOT-001 — future work orders have a rule ("no targeting data, full
   mechanism") rather than a per-artifact argument.
-- **Positive:** the push gate converts an irreversible default into a deliberate
-  act. Reversibility has option value under uncertainty (security review
-  §10.6.5), and this preserves it until the reviews say the work is sound.
+- ~~**Positive:** the push gate converts an irreversible default into a
+  deliberate act. Reversibility has option value under uncertainty (security
+  review §10.6.5), and this preserves it until the reviews say the work is
+  sound.~~ **Superseded 2026-08-28.** The Owner took the publication decision
+  deliberately, in advance, for the whole work order rather than at a single
+  moment: publication now happens continuously and knowingly, and the
+  reversibility option value is spent. The deliberateness §2 was buying is
+  supplied instead by the Owner's explicit correction.
 - **Positive:** §5 removes an entire class of future bad mitigation from the
   table before anyone proposes it.
 - **Negative / risk — the redaction is currently partial, and that is visible.**
@@ -208,12 +289,23 @@ Accordingly:
   the permission asymmetry, and why the credential boundary matters — enough to
   decide `OQ-0007` — while the exact construction lives in the reviewers'
   evidence and in the environment itself, not in a copy-pasteable block.
-- **Negative / risk:** the push gate means BOOT-001 cannot reach `develop`
+- ~~**Negative / risk:** the push gate means BOOT-001 cannot reach `develop`
   through the sanctioned channel until three independent PASSes exist, and no
-  cycle has yet produced one.
+  cycle has yet produced one.~~ **Superseded 2026-08-28** — that is precisely
+  the coupling the continuous-integration correction removes. Reaching `develop`
+  still requires all required checks and independent reviews to PASS; reaching a
+  pushed branch and a draft PR does not.
+- **Negative / risk (2026-08-28, new):** under continuous push the branch is
+  published **before** the three reviewers have redacted their own reports, so
+  the host/account-specific detail they carry is public in the interim. Stated
+  in the amendment above, accepted by the Owner, and not softened here.
 - **Follow-up:** each reviewer redacts its own report in the next cycle
-  (tracked in the status entry). When all three reviews PASS, the push may
-  occur; this record is then updated with a dated entry naming the push.
+  (tracked in the status entry). ~~When all three reviews PASS, the push may
+  occur; this record is then updated with a dated entry naming the push.~~
+  **Superseded 2026-08-28:** the branch was pushed at checkpoint commit
+  `3193032a252e87b97d9dd531085521265bfb57af` under the amended lifecycle, and
+  draft PR [#2](https://github.com/Shalom2935/finora/pull/2) is open to
+  `develop`.
 
 ## Traceability
 
@@ -231,8 +323,13 @@ Accordingly:
   [ADR-0003](ADR-0003-github-identity-escalation-risk.md) (the record whose
   publication was in question, redacted per §3 in this same change);
   [ADR-0002](ADR-0002-local-enforcement-policy.md) (§5 above constrains what
-  may ever be proposed as a hook mitigation).
-- Superseded ADR (if any): none.
+  may ever be proposed as a hook mitigation);
+  [ADR-0004](ADR-0004-merge-authority-delivery-controller.md) (amended the same
+  day — the ACET Delivery Controller merges `develop` once reviews and checks
+  PASS, which is the gate §2 gave up).
+- Superseded ADR (if any): none. **§2 of this record is superseded by the
+  2026-08-28 amendment above**, by its own decision owner; §1, §3, §4 and §5 are
+  in force.
 
 ## Status history
 
@@ -240,3 +337,4 @@ Accordingly:
 |---|---|---|---|
 | 2026-08-28 | **Accepted** | Recorded by the Project Scribe; **decided by the Product Owner** | Closes `OQ-0011`, which had been blocking since cycle 2 (SEC-20). The Scribe records the decision and does not make it. |
 | 2026-08-28 | **Accepted — decision owner corrected to the Human Owner (`Shalom2935`)** | Recorded by the Project Scribe; **confirmed by the Human Owner** | The row above named the Product Owner, because that is how the decision reached the repository; `OQ-0011` was addressed to the Owner only. The **Human Owner confirmed directly, verbatim: "I confirm those are my decision."** Decision owner is therefore the **Human Owner**; the Product Owner is the relaying/originating party. **The policy content is unchanged** — Finora stays public, the push gate stands, §3 redaction and §4/§5 publication rules stand. What changed is the attribution, and with it the basis of the `Accepted` status: a rank-1 Owner decision (`CLAUDE.md` §2) rather than a relay, which is what distinguishes it from the FR-09 self-certification failure mode. Previous row preserved, not rewritten. |
+| 2026-08-28 | **Accepted — §2 superseded; disclosure clauses unchanged** | Recorded by the Project Scribe; **corrected by the Human Owner (`Shalom2935`)**, directly in session | The **continuous-integration lifecycle** replaces §2's "no push before final independent PASS": builders commit and push continuously, a draft PR to `develop` is opened after the first meaningful push and kept updated, the three independent reviews run **on the PR**, findings route to the responsible implementation agents, reviews rerun after each fix, and **only the merge into `develop` is gated** — performed by the ACET Delivery Controller once all required checks and independent reviews PASS. `main` remains the Human Owner's, through a production release PR. **§1, §3, §4 and §5 are untouched and fully in force**, and §3 now binds at every push rather than once. The cost — publication precedes the reviewer-owned redactions — is stated in the amendment and accepted by the Owner. Evidence: checkpoint commit `3193032a252e87b97d9dd531085521265bfb57af`, draft PR [#2](https://github.com/Shalom2935/finora/pull/2). Prior rows and the superseded §2 text are preserved, marked in place, and were **not** rewritten. |

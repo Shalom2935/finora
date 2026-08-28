@@ -10,12 +10,26 @@ proposed by work order BOOT-001 — no client, no API, no chosen stack.
 
 **Nothing here is Owner-approved yet.** BOOT-001 is in review/remediation: the
 governance, secrets, and evidence documents are `Draft — pending BOOT-001
-merge`. **Three review cycles have run and all three independent reviews
+integration`. **Three review cycles have run and all three independent reviews
 returned FAIL in cycle 3**, each on a different narrow High finding. BOOT-001 is
-**not merge-ready and not push-permitted**, and a **fourth cycle is in
-progress**. See [`docs/status/BOOT-001-status.md`](docs/status/BOOT-001-status.md)
+**not merge-ready**, and a **fourth cycle is in progress**. The work branch is
+pushed at commit `3193032a252e87b97d9dd531085521265bfb57af` with **draft PR
+[#2](https://github.com/Shalom2935/finora/pull/2)** open to `develop`;
+`develop` and `main` are both unchanged. See
+[`docs/status/BOOT-001-status.md`](docs/status/BOOT-001-status.md)
 for the current state and [`docs/quality/`](docs/quality/README.md) for the three
 independent review reports.
+
+**How work reaches `develop` (Human Owner, 2026-08-28).** Implementers commit
+frequently and push work branches continuously; a draft PR to `develop` is
+opened after the first meaningful push and kept updated; QA, Security and
+Failure review **the PR**; findings go to the responsible implementation agents,
+who fix and push again, and the **reviews rerun**. **Reviews gate the merge —
+not the commit, the push, or the draft PR.** When all required checks and
+independent reviews PASS, the **ACET Delivery Controller** merges into
+`develop`. **An internal PR never requires Human Owner review or Human Owner
+merge.** `main` is merged **only** by the Human Owner, through a production
+release PR — **no agent may ever merge `main`**.
 
 **First Owner decisions, 2026-08-28.** Three blocking questions were answered.
 The answers reached the repository through the **Product Owner** and were
@@ -23,20 +37,24 @@ The answers reached the repository through the **Product Owner** and were
 decisions — which is what makes the records below `Accepted` under `CLAUDE.md`
 §2 (Owner decisions rank first) rather than self-certified:
 
-- **`OQ-0008` — merge authority: CLOSED.** `develop`: Accountable = Product
-  Owner, Responsible = ACET Engineering Lead acting as **Delivery Controller**,
-  Consulted = the three independent reviewers, Informed = Human Owner. `main`:
-  Responsible **and** Accountable = Human Owner. **Agents may never merge
-  `main`**, and the Owner is deliberately **not** required for routine `develop`
-  integration.
+- **`OQ-0008` — merge authority: CLOSED, then RE-DECIDED the same day.**
+  `develop`: **Accountable and Responsible = the ACET Delivery Controller** (the
+  ACET Engineering Lead acting in that capacity), Consulted = the three
+  independent reviewers, **Informed = the Human Owner — informed only, and
+  explicitly not a gate**. `main`: Responsible **and** Accountable = Human
+  Owner. **Agents may never merge `main`**, and **a PR targeting `develop` must
+  never require Human Owner review or Human Owner merge**.
   ([ADR-0004](docs/decisions/ADR-0004-merge-authority-delivery-controller.md) —
-  the Delivery Controller capability is installed by **BOOT-002**; until then PR
-  merge stays denied to every agent.)
-- **`OQ-0011` — publication: CLOSED.** Finora **remains public**; **no push
-  before a final independent PASS**; host/account-specific operational detail
-  that provides no public value is removed; **generic security controls and
-  regression tests stay public**; and **security must never depend on hiding the
-  hook implementation**.
+  the Delivery Controller is **active now**; the earlier deferral to a
+  "BOOT-002" is superseded and no such work order exists.)
+- **`OQ-0011` — publication: CLOSED; part of the answer superseded the same
+  day.** Finora **remains public**; ~~no push before a final independent PASS~~
+  (**ADR-0005 §2 superseded** — see the continuous-integration lifecycle above);
+  host/account-specific operational detail that provides no public value is
+  removed; **generic security controls and regression tests stay public**; and
+  **security must never depend on hiding the hook implementation**. **Those
+  three clauses (§3, §4, §5) are fully in force**, and §3 now binds at **every**
+  push.
   ([ADR-0005](docs/decisions/ADR-0005-public-repository-disclosure-policy.md))
 - **`OQ-0007` — credential boundary: decided, acted on, and awaiting reviewer
   confirmation.** ACET must be the only GitHub CLI identity reachable from this

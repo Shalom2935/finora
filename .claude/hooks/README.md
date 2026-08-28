@@ -80,15 +80,92 @@ exactly the failure mode the messages now warn against.
 | Branch and ref writes | `git branch -D develop`, `git branch -M main`, `git branch --del …`, `git branch -d <not-a-work-branch>`, `git tag v1`, `git tag -d v1` | Branch deletion is denied by default: only `-d` (never `-D`) of a fully named `wo/…` work branch passes. Tag creation and deletion are release actions and are denied outright; `git tag --list` reads. |
 | Configuration and remote re-selection | `git config <key> <value>`, `git config --add/--unset/--replace-all`, `git remote set-url/add/remove/rename`, `git -c credential.helper=…`, `git -c http.extraheader=…`, `git --config-env=…`, `git --exec-path=…` | Configuration selects credentials, transports and hooks — the things identity was verified against. `git config --get <key>` and `git config --list` read. |
 | Credential disclosure | `gh auth token`, `gh auth status --show-token/--show-secrets`, `git credential fill/approve/reject` | Denied **unconditionally**, never gated on identity — a correct identity does not make printing a live token acceptable. |
-| Every `gh` command except the enumerated ones | `gh pr merge/close/reopen/ready`, `gh repo edit/delete/archive/rename/transfer`, `gh release create/edit/delete/upload`, `gh secret\|variable set/delete`, `gh workflow run/enable/disable`, `gh ruleset …`, `gh auth switch/login/logout/refresh/setup-git/token`, `gh config set`, `gh alias set/import`, `gh gist`, `gh codespace`, … | `gh` is a **(noun, verb) allowlist**. The reads are `pr view/list/status/diff/checks`, `issue view/list/status`, `repo view`, `release view/list`, `label list`, `run/workflow view/list`, `auth status`, `config get/list`, `alias list`, `cache list`, `search issues/prs`, and `gh api` GET. Everything else is denied because it is not on the list — including commands added in a future `gh` release. PR state changes stay denied until the BOOT-002 Delivery Controller exists. |
+| Every `gh` command except the enumerated ones | `gh pr close/reopen`, `gh repo edit/delete/archive/rename/transfer`, `gh release create/edit/delete/upload`, `gh secret\|variable set/delete`, `gh workflow run/enable/disable`, `gh ruleset …`, `gh auth switch/login/logout/refresh/setup-git/token`, `gh config set`, `gh alias set/import`, `gh gist`, `gh codespace`, … | `gh` is a **(noun, verb) allowlist**. The reads are `pr view/list/status/diff/checks`, `issue view/list/status`, `repo view`, `release view/list`, `label list`, `run/workflow view/list`, `auth status`, `config get/list`, `alias list`, `cache list`, `search issues/prs`, and `gh api` GET. Everything else is denied because it is not on the list — including commands added in a future `gh` release. `gh pr merge/ready/edit` are the one narrow exception, and only under every condition in the Delivery-Controller row below. |
+| Every `gh pr merge` except one grammar, on one base ref | bare `gh pr merge`; `gh pr merge 2` (no method); `--admin` in any position; `--auto`; `--rebase`; `--repo`; `-s`/`-d` and every other short option; `--sq` and every other abbreviation; a URL or branch name instead of a number; two positionals; **any PR whose base ref is not positively verified as `develop`** | See "The Delivery-Controller merge class" below. Six conditions must ALL hold, and any one of them being unknown is a denial. `--admin` is denied unconditionally — including on a verified `develop` PR and with a verified identity — because it bypasses exactly the required checks and reviews that the Owner's decision preserves. |
 | `gh api` beyond GET | any `-X`/`--method` other than `GET`, so `-X DELETE …/branches/main/protection`, `-X PATCH …/git/refs/heads/main`, `-X PUT …/contents/…`, `-X POST …/merges`, `-X PUT …/pulls/N/merge`, `-X PUT …/actions/secrets/FOO` are all one rule | Restricting the **method** subsumes every Owner-only endpoint list: a write cannot reach any endpoint, enumerated or not. Endpoint paths are still normalised (repeated `/`, `./` segments, an `https://api.github.com/` prefix, query strings) for the GraphQL check below. `--hostname` is denied because it re-selects the host and therefore the credential. |
 | GraphQL execution, entirely | `gh api graphql`, `gh api graphql -f query='query { viewer { login } }'`, `gh api graphql -F query=@f.graphql`, `gh api /graphql`, `gh api https://api.github.com/graphql` | **Changed in cycle 4**: read-only-looking `query` documents used to be allowed. Deciding read-vs-write requires parsing a second language whose text can arrive from a file, from stdin, or from a server-side alias, and `mergePullRequest` sits behind the same endpoint as `viewer { login }`. The endpoint, not the document, is the boundary. |
 | `gh api` file / stdin expansion | `-F key=@path`, `-f query=@-`, `--input body.json`, `--input -`, `gh api @endpoint.txt` | A body the guard cannot read at decision time cannot be classified, and unclassifiable is denied. |
-| The three `gh` write grammars | `gh pr create` **must** be `--draft` and **must** carry `--base` naming a non-production branch; `gh issue create`, `gh issue comment`, `gh pr comment` | These are the only writes. Each additionally fails **closed** when the actor cannot be verified as `acet534bot-stack`. `gh pr create --base main` and `gh pr create` without `--base` (whose default is the repository default branch) are both denied. |
+| The four `gh` write grammars | `gh pr create` **must** be `--draft` and **must** carry `--base` naming a non-production branch; `gh issue create`, `gh issue comment`, `gh pr comment` | These plus the Delivery-Controller class are the only writes. Each additionally fails **closed** when the actor cannot be verified as `acet534bot-stack`. `gh pr create --base main` and `gh pr create` without `--base` (whose default is the repository default branch) are both denied. |
 | Deployment / provisioning CLIs | `terraform`, `aws`, `kubectl`, `gcloud`, `vercel`, `docker`, `twine`, `npm publish`, … | No deployment is authorized by any current work order. The whole binary is denied **in command position**, not a list of its verbs, because `apply`/`up`/`deploy`/`sync` and their aliases are not enumerable across these tools. Package managers are not wholesale-restricted: `npm test` works, `npm publish`/`login` does not. |
 | Likely-secret paths | `cat .env`, `cat < .env`, `echo x > .env`, `tee .env`, `cp x .env`, `dd of=.env`, `cp -r ~/.ssh /tmp/x`, `grep -r . ~/.config/gh`, `Read`/`Grep`/`Glob`/`Write`/`Edit`/`MultiEdit`/`NotebookEdit` on `.env*`, `*.pem`, `.ssh/`, `.aws/`, `.git-credentials`, `~/.config/gh/…`; **and a git revspec naming the same path**: `git show HEAD:.env`, `git cat-file -p HEAD:.env`, `git show HEAD~3:secrets.yml`, `git show :.env`, `git cat-file blob :0:.env` | Secret **directories** are matched as well as filenames. Redirection operands and argument-position output paths are both checked. A `<rev>:<path>` operand is matched on its **path portion** — the patterns anchor on `(^|/)`, so `HEAD:.env` is not `.env` and used to pass — for the subcommands that can print a blob (`show`, `cat-file`, `diff`, `log`, `grep`, `ls-tree`); `git check-ignore` is deliberately excluded because it tests paths against ignore rules and never opens them. The path portion must be genuinely path-shaped (no whitespace, no further colon, not starting with `/`), which is what keeps ordinary colons — a URL, `git log --grep 'fix: thing'`, a `<src>:<dst>` refspec — out of the scan. Free-text option values (`git commit -m`, `git log --grep`, `gh issue create --title`) are **not** path operands, so a message that mentions `.env` is fine; file-taking options (`--body-file`, `-F`, `--pathspec-from-file`) still are. Public keys (`*.pub`) and placeholder templates (`*.example`, `*.sample`, `*.template`, `*.dist`) are deliberately **allowed**, through a revspec too (`git show HEAD:.env.example`, `git show HEAD:id_rsa.pub`). `.claude/settings.json` carries an independent `permissions.deny` block for the read side. |
 | Unparseable, over-budget, or too deeply nested commands | `git push --force origin main "` (unbalanced quote); more than 4 levels of `$( … )` / `sh -c` nesting; input past any size bound | Fail **closed**. "I could not understand this, therefore it is safe" is the wrong direction, and so is "I ran out of analysis budget, therefore it is safe". |
 | Unknown options and unknown subcommands, as a class | `git push --al`, `--har`, `--forc`, `--force-w`, `--mir`, `--pru`, `--del`; `-fu`, `-qf`, `-Dt`; `git pf`; `gh <anything not enumerated>` | This row is the architecture. git accepts any unambiguous long-option prefix, so `--forc` reaches `--force`; bundled short groups hide a letter inside `-fu`. Options are matched **exactly** against a per-subcommand table and bundled groups are exploded letter by letter, so a spelling nobody thought of fails closed **by construction**. Known-good bundles (`-vv`, `-am`, `-uall`) still work. |
+
+### The Delivery-Controller merge class
+
+**Owner decision, 2026-08-28.** A pull request targeting `develop` is
+*internal* and must never wait on Human Owner review or an Owner merge. After
+every applicable independent review and check has **passed**, the ACET
+Delivery Controller updates the PR body, marks it ready, and merges it into
+`develop`. The Human Owner reviews and merges only a release PR from
+`develop` to `main`.
+
+This is the most dangerous capability in the guard, so it is the one with the
+most conditions. **Exactly three commands** are allowed, and only when **all
+six** conditions below hold. Any condition that cannot be established is a
+denial — the guard never infers and never defaults to allow.
+
+| Allowed | Denied, in the same class |
+|---|---|
+| `gh pr edit <number> --body-file <path>` | `gh pr edit` with any other option — `--base` in particular would **retarget** a verified `develop` PR onto `main` — and `gh pr edit <number>` with no `--body-file` |
+| `gh pr ready <number>` | `gh pr ready --undo`, and `gh pr ready` with no number |
+| `gh pr merge <number> (--squash\|--merge) [--delete-branch]` | `--admin`, `--auto`, `--rebase`, `--repo`, every short option, every abbreviation, no method, two methods, no number, two numbers, a URL or branch name instead of a number |
+
+1. **The grammar matches exactly.** Minimal option tables, long options only.
+   Anything else is an unknown option, i.e. a parse failure, i.e. a denial —
+   the same architecture as everywhere else in this file.
+2. **An explicit PR number is present**, and is a plain decimal number. A bare
+   `gh pr merge` acts on whatever PR the *current branch* happens to have:
+   the same class of accident as a bare `git push` following an implicit
+   upstream. A URL or branch name is refused because the guard would then
+   resolve the target differently from the way it verifies the base ref.
+3. **`--admin` is absent.** Denied **unconditionally** — on a `develop` PR,
+   with a verified identity, in every spelling and position. `--admin` merges
+   with administrator privileges, bypassing required status checks and
+   required reviews, and those checks *are* the gate this decision preserves.
+   Allowing the Delivery Controller to merge **after** the checks pass while
+   also allowing it to **skip** them would make the delegation meaningless.
+4. **Exactly one repository-approved merge method** (`--squash` or `--merge`).
+   No method means the method comes from a repository default or an
+   interactive prompt the guard cannot see; two methods are ambiguous.
+   `--rebase` rewrites the commits it lands and is not approved.
+5. **The identity verifies as `acet534bot-stack`.** A merge is a mutating
+   operation like every other write in this family, so it fails closed on a
+   missing `gh`, an unreachable API, or a wrong login.
+6. **The base ref is positively verified as `develop`**, by querying it with
+   `gh pr view <number> --json baseRefName` inside the same
+   subprocess/timeout/cache machinery as the identity probe (6 s, so that the
+   worst case — identity probe plus base probe — still lands inside the
+   declared 20 s hook timeout).
+
+Condition 6 is the one the whole class rests on, so its failure modes are
+enumerated rather than summarised. **Every one of these is a denial**, and
+each has its own fixture:
+
+| Base-ref probe outcome | Decision |
+|---|---|
+| `baseRefName` is `develop` | the only ALLOW |
+| `baseRefName` is `main` | **DENY** — production is the Human Owner's, never an agent's |
+| `baseRefName` is anything else (e.g. `release/1.0`) | **DENY** — only `develop` is delegated |
+| `gh` is absent from `PATH` | **DENY** |
+| `gh pr view` exits non-zero (network failure, API error, unknown PR) | **DENY** |
+| `gh pr view` returns no output | **DENY** |
+| the response is not valid JSON | **DENY** |
+| the response is valid JSON but not an object | **DENY** |
+| `baseRefName` is missing, `null`, non-string, or blank | **DENY** |
+| the probe times out | **DENY** (`run()` reports a failure, which is the row above) |
+
+A merge is irreversible from the agent's side, so "unknown" must never mean
+"allowed" here — the same rule already applied to an unresolvable push
+destination, applied to the more dangerous operation.
+
+The `gh api` equivalents of merging stay denied and are **not** an alternative
+route: `gh api -X PUT …/pulls/N/merge` is blocked by the GET-only rule and
+`gh api graphql … mergePullRequest` by the no-GraphQL rule. Neither carries a
+base-ref check, which is precisely why `gh pr merge` is the sanctioned path.
+`gh pr close` and `gh pr reopen` remain denied outright. Nothing about
+`main` changed: `git push` to `main`, a merge of a `main`-based PR, and
+branch-protection changes are unchanged and unwaivable.
 
 ### How commands are parsed
 
@@ -109,7 +186,23 @@ Parsing is structural, not a substring match:
 4. each line is tokenized with `shlex` and split on chain operators
    (`&&`, `||`, `;`, `|`, `&`, subshell parentheses);
 5. redirection operands are recorded (`<`/`<<<` as reads, `>`/`>>` as writes)
-   and checked, instead of being dropped;
+   and checked, instead of being dropped. A leading **file-descriptor digit**
+   attached to the operator (`2>&1`, `2>/dev/null`, `1>&2`, `2>>log`, `0<f`)
+   is stripped first, because `shlex` splits the punctuation run off the word
+   and used to emit the descriptor as a *positional argument*: `git push -u
+   origin wo/X` was allowed while `git push -u origin wo/X 2>&1` was denied
+   for "supplying 3 positional arguments", and `git status 2>&1` was allowed
+   only because it has no positional count to break. That was a tokenizer
+   bug, not a policy — it changed the decision based on where output goes,
+   and `2>&1` is how stderr is captured everywhere. Stripping follows bash's
+   own rule (digits must be at a word boundary *and* attached to `<`/`>`), so
+   `cmd >2>&1` keeps `2` as the output filename, `cmd a2>&1` keeps `a2` as a
+   word, `cmd 2 >&1` keeps the space-separated `2` as an argument, and quoted
+   text (`git commit -m "see 2>&1"`) is untouched. The token removed is always
+   a bare digit run — never a branch, remote, path or command — so no denial
+   can be redirected away: `git push --force origin main 2>&1` stays denied,
+   and `gh pr merge 2>&1` correctly reads as *bare* `gh pr merge`, which is
+   what bash would run and is denied for naming no pull request;
 6. a shell that reads its command list from **stdin** on the same line
    (`echo '<cmd>' | sh`, `printf … | bash`) has the literal text of the
    emitters on that line re-parsed — the same reasoning that closed the
@@ -194,6 +287,8 @@ expression. The tables are:
 | `GIT_PATH_TEST_SUBCOMMANDS` | `git` subcommands whose operands are paths **tested against rules**, never opened, so the secret-path read scan must not fire on them (`git check-ignore -v .env`) |
 | `GIT_REVSPEC_PATH_SUBCOMMANDS` | `git` subcommands that can **print a blob** named by a `<rev>:<path>` operand, so the path portion of such an operand is scanned as a read (`git show HEAD:.env`). `check-ignore` is excluded, by the row above |
 | `GH_READ_COMMANDS`, `GH_WRITE_COMMANDS`, `GH_API_SPEC` | every reachable `gh` (noun, verb) and its exact option table |
+| `GH_DELIVERY_PR_COMMANDS`, `GH_DELIVERY_BASE_REF`, `GH_PR_MERGE_METHOD_FLAGS`, `GH_PR_NUMBER_RE`, `GH_BASE_REF_PROBE_TIMEOUT` | the Delivery-Controller class: which `gh pr` verbs it covers, the one base ref it may target, the approved merge methods, the shape of an acceptable PR number, and the base-ref probe timeout |
+| `FD_PREFIX_BOUNDARY` | which characters may precede a redirection's file-descriptor digits (`>`, `<` and `&` are deliberately excluded) |
 | `DEPLOY_BINARIES`, `PUBLICATION_BINARIES`, `CREDENTIAL_BINARIES`, `PACKAGE_MANAGERS`, `PACKAGE_PUBLICATION_VERBS` | restricted-family membership |
 | `SECRET_PATH_PATTERNS`, `SECRET_PATH_EXEMPT_SUFFIXES`, `GIT_REVSPEC_PATH_RE`, `FREE_TEXT_OPTIONS` | the secret-path surface, including the `<rev>:<path>` spellings of it |
 
@@ -219,8 +314,13 @@ oversights, and either would need a work order to change:
   agent to create and enter its own work branch, that needs an explicit
   grammar — for example `git checkout -b <wo/…>` only, with no pathspec
   form, no `-f`, and no switching to an existing branch.
-- **`gh pr merge`/`close`/`reopen`/`ready` stay denied** until BOOT-002
-  installs the Delivery Controller.
+- **`gh pr close`/`reopen` stay denied.** `gh pr merge`/`ready`/`edit` are
+  allowed only in the Delivery-Controller class documented above — one
+  grammar each, and only against a base ref positively verified as
+  `develop`. Widening that class (a new merge method, a second base ref, a
+  `pr edit` option) means editing a named table plus an ADR, exactly like
+  every other widening here. Note that the class is *narrower* than the noun,
+  not a blanket unlock of `gh pr`.
 
 ## What these hooks do NOT protect against
 
@@ -274,7 +374,15 @@ State these plainly rather than relying on the hook as a guarantee:
   fails closed when its branch cannot be resolved. A preceding `cd` is not:
   `cd /other/repo && git push` resolves a branch successfully — in the
   *wrong* repository — so the fail-closed property does not apply to it, and
-  the command is allowed. The two statements must be read together.
+  the command is allowed. The two statements must be read together. The same
+  caveat applies to the **base-ref probe**: `gh pr view <n> --json baseRefName`
+  resolves the repository from the guard's own working directory, so a
+  preceding `cd` into another checkout would have it answer about *that*
+  repository's PR #n. `--repo`/`-R` is denied on the merge class for exactly
+  this reason — it is the spelling the guard can see — but `cd` is not, and
+  that residue is real. It is bounded by the fact that the base ref must still
+  verify as `develop` and the identity must still verify as
+  `acet534bot-stack`.
 - **A `gh` alias that already exists is not resolved.** `gh alias set` is now
   denied, which closes the composition, but an alias created before this
   version (or outside the guard) still resolves to an unknown noun.
@@ -297,7 +405,10 @@ with no test behind it is precisely how SEC-25 happened.
 | Unknown `git` subcommand or unknown `gh` (noun, verb) | **CLOSED** (deny) | Same reason, one level up: an alias or a newly released command has no path through. |
 | `gh api` with any method other than GET | **CLOSED** (deny) | Restricting the method subsumes every endpoint list, including endpoints that do not exist yet. |
 | `gh api graphql`, in every spelling | **CLOSED** (deny) | Read-vs-write requires parsing a second language that can arrive from a file or an alias. |
-| `gh api user` unavailable / times out / wrong actor, on a `gh` write | **CLOSED** (deny) | Identity cannot be confirmed. |
+| `gh api user` unavailable / times out / wrong actor, on a `gh` write | **CLOSED** (deny) | Identity cannot be confirmed. A merge counts as a write here: it is checked against `EXPECTED_ACTOR` like every other one. |
+| PR base ref not positively verified as `develop`, on `gh pr merge`/`ready`/`edit` — `gh` absent, non-zero exit, no output, malformed JSON, JSON that is not an object, missing/`null`/blank `baseRefName`, or a timeout | **CLOSED** (deny) | The base ref is the *only* thing separating an authorized internal merge from an unauthorized production merge, and a merge is irreversible from the agent's side. The guard does not infer the base and does not fall back to a default. One fixture per row of the table in "The Delivery-Controller merge class". |
+| `--admin` on `gh pr merge` | **CLOSED** (deny), regardless of identity **and** regardless of base ref | It bypasses the required status checks and independent reviews that the Owner's decision preserves; a delegation to merge *after* the gate cannot include the power to skip the gate. |
+| `gh pr merge` with no explicit PR number | **CLOSED** (deny) | It would act on the current branch's PR implicitly — the same class of accident as a bare `git push`. |
 | Owner-only `gh` operation classes | **CLOSED** (deny), regardless of identity | Identity is not authorization. |
 | Identity/config-selection variable, flag, or `gh auth`/`gh config` subcommand touched | **CLOSED** (deny) | The guard cannot vouch for an environment or configuration the command changes. |
 | Branch or upstream resolution failure on `git commit`, or on a `HEAD`/`@`/`@{u}` push destination | **CLOSED** (deny) | The asset being protected is `main`/`develop`; "unknown" must not mean "allowed". |
@@ -372,12 +483,22 @@ assert its presence, its coverage, and that absence of over-block.
 
 The fixture suite is **hermetic**: it makes no decision that depends on the
 network, on `gh` being authenticated, or on which account `gh` resolves to.
-Fixtures that need a particular identity use a fake `gh` shim on `PATH`. A
-live identity probe runs at the end, but it is clearly separated,
-informational, and does **not** affect the exit code — so the Owner, a fresh
-clone, and a future CI runner all get the same result. Cite "the suite exits
-0" plus the pasted tail, not a frozen fixture count: the count changes every
-time a regression fixture is added.
+Fixtures that need a particular identity **or a particular PR base ref** use a
+fake `gh` shim on `PATH` that answers both probes the guard makes
+(`gh api user` and `gh pr view … --json baseRefName`), so every base-ref
+outcome — `develop`, `main`, another branch, a non-zero exit, no output,
+malformed JSON, a missing field — is exercised without a network call. The
+suite **never executes any `gh` mutation**: it only pipes a JSON *description*
+of a proposed tool call to the guard's stdin, so no fixture can merge, close
+or edit a real pull request. A fixture asserting "`gh` absent from `PATH`"
+builds a directory containing only a `git` symlink rather than reusing
+`env_with_path`, because `git` and `gh` usually share `/usr/bin` and a PATH
+built from `git`'s directory still resolves a real `gh` — which would make
+that fixture pass for the wrong reason. A live identity probe runs at the end,
+but it is clearly separated, informational, and does **not** affect the exit
+code — so the Owner, a fresh clone, and a future CI runner all get the same
+result. Cite "the suite exits 0" plus the pasted tail, not a frozen fixture
+count: the count changes every time a regression fixture is added.
 
 **A green suite is not evidence that the guard is running.** Almost every
 fixture invokes the script *by path*; only the `registration:` and
@@ -407,7 +528,10 @@ the guard denies it, correctly.
 | A dangerous command was NOT denied | Parsing gap (alias/function, `PATH` shadowing or a renamed binary, `cd` into another repo, `eval "$VAR"`, obfuscation, a stream piped into a shell, a non-shell heredoc body) | See "What these hooks do NOT protect against"; file a governance decision to extend the rule, and never rely on the hook alone |
 | No tool call works at all, with a Python "can't open file" error | Should be impossible now — the `sh -c` registration exits 0 when the script is unreadable | Verify `.claude/settings.json` still uses the `sh -c` wrapper; if it was replaced by a bare `python3 …` invocation, restore the wrapper |
 | Hook errors with a Python traceback in the transcript | Bug in the hook script | The `try/except` in `__main__` fails open and prints a note on stderr; a raw traceback reaching the tool result is itself a bug |
-| `PreToolUse` hook seems to hang | Most likely the `gh api user` identity probe (8–10 s subprocess timeout, cached per hook process). Parsing itself is bounded: 6 000 unbalanced lines now answer in ~0.2 s | Check `gh auth status` and network. A hang longer than the declared `"timeout": 20` in `.claude/settings.json` is a bug — report it rather than retrying, because a retry loop is the behaviour the denial messages warn against |
+| "the pull request's base ref could NOT be determined" | The base-ref probe did not return a trustworthy `baseRefName`: `gh` missing, unauthenticated, offline, a wrong PR number, or a malformed response | This is fail-closed working as designed. Fix the underlying condition (`gh auth status`, network, the PR number) and retry. Do **not** work around the check — the base ref is the only thing separating an internal merge from a production one |
+| "targets a pull request whose base ref is 'main'" | The PR is a release PR | Leave it to the Human Owner. The Delivery Controller merges only `develop`-based PRs |
+| "`--admin` is denied unconditionally" | `--admin` bypasses the required checks and reviews the merge delegation is conditioned on | Merge without `--admin`, after the checks and independent reviews have actually passed |
+| `PreToolUse` hook seems to hang | Most likely a `gh` probe: the `gh api user` identity probe (8 s subprocess timeout) and, for the Delivery-Controller class only, the `gh pr view … --json baseRefName` base-ref probe (6 s). Both are cached per hook process, and 8 + 6 s is inside the declared 20 s. Parsing itself is bounded: 6 000 unbalanced lines answer in ~0.2 s | Check `gh auth status` and network. A hang longer than the declared `"timeout": 20` in `.claude/settings.json` is a bug — report it rather than retrying, because a retry loop is the behaviour the denial messages warn against |
 
 ## Adding or changing a rule
 

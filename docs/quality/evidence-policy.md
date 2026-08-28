@@ -1,7 +1,7 @@
 # Evidence Policy
 
-**Status:** Draft — pending BOOT-001 merge (proposed as part of BOOT-001; in
-force once the Owner merges BOOT-001) · **Owner of this document:** QA Engineer
+**Status:** Draft — pending BOOT-001 integration (proposed as part of BOOT-001;
+in force once BOOT-001 is merged into `develop`) · **Owner of this document:** QA Engineer
 (content), Project Scribe (recording changes)
 
 ## Principle

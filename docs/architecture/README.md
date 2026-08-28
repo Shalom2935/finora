@@ -29,10 +29,14 @@ Governance decisions are recorded in the same place:
   class is reduced, not eliminated**, and `OQ-0007` is **resolved pending
   confirmation by the three independent cycle-4 reviewers**.
 - [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md) —
-  **Accepted**: merge authority for `develop` and `main`, and the Delivery
-  Controller role (installed by BOOT-002).
+  **Accepted, amended 2026-08-28**: merge authority for `develop` and `main`.
+  The **ACET Delivery Controller** is both Accountable and Responsible for
+  `develop` and is **active now**; the Human Owner is Informed only. **`main` is
+  the Human Owner's alone, and no agent may ever merge it.**
 - [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) —
-  **Accepted**: Finora stays public; what may and may not be published.
+  **Accepted**: Finora stays public; what may and may not be published. **§2's
+  push gate was superseded 2026-08-28** by the continuous-integration lifecycle;
+  **§1, §3, §4 and §5 remain fully in force**.
 
 ## Explicitly open (not decided by BOOT-001 or any ADR yet)
 

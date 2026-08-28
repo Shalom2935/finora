@@ -1,8 +1,8 @@
 # Finora Team Charter
 
-**Status:** Draft — pending BOOT-001 merge (proposed as part of BOOT-001; in
-force once the Owner merges BOOT-001) · **Owner of this document:** Project
-Scribe
+**Status:** Draft — pending BOOT-001 integration (proposed as part of BOOT-001;
+in force once BOOT-001 is merged into `develop`) · **Owner of this document:**
+Project Scribe
 
 ## Purpose
 
@@ -18,20 +18,23 @@ agents.
 See `docs/governance/raci.md` for the responsibility matrix and
 `CLAUDE.md` section 1 for the authority table. In summary:
 
-- **Owner (`Shalom2935`)** — final product authority; the only human who
-  merges into `main`.
+- **Owner (`Shalom2935`)** — final product authority; the only party who
+  merges into `main`, via a production release PR. **Reviews and merges release
+  PRs only** — an internal PR to `develop` must never require Owner review or
+  Owner merge.
 - **Product Owner (ChatGPT Work)** — converts owner intent into work
-  orders.
+  orders. Not a gate on internal integration.
 - **Claude Engineering Lead** — plans and coordinates execution of a work
-  order. Also wears the **Delivery Controller** hat (below).
-- **Delivery Controller** — a named hat worn by the Engineering Lead, and
-  **Responsible** for merging a reviewed work order's PR into `develop`
-  under the **Product Owner's** accountability. It never touches `main`, and
-  it decides nothing about scope, requirements, risk, or architecture.
-  Decided by the **Human Owner** on 2026-08-28 — relayed by the Product Owner,
-  Owner-confirmed the same day
-  ([ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md));
-  **installed by BOOT-002 and denied until then**.
+  order. Also acts as the **ACET Delivery Controller** (below).
+- **ACET Delivery Controller** — the Engineering Lead acting in that capacity,
+  **both Accountable and Responsible** for merging a reviewed work order's PR
+  into `develop`, with the three independent reviewers **Consulted** and the
+  Human Owner **Informed only**. It never touches `main`, and it decides nothing
+  about scope, requirements, risk, or architecture. Decided by the **Human
+  Owner** on 2026-08-28 and **corrected by the Owner the same day**
+  ([ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md),
+  superseding amendment); **active now**, gated only on all required checks and
+  independent reviews passing.
 - **Project Scribe** — owns status, decisions, and traceability in Git.
 - **Implementers** (backend, frontend, sync/reliability, platform, and
   others as work orders require) — make authorized changes on a work
@@ -47,17 +50,27 @@ See `docs/governance/raci.md` for the responsibility matrix and
    work order (`docs/work-orders/`).
 2. **Git is the memory.** Chat context is not the record; the Scribe writes
    decisions and status to the repository.
-3. **Review is independent.** QA, security, and failure review happen from
-   a context separate from the implementer, after implementation is done.
+3. **Review is independent, and it reviews the pull request.** QA, security and
+   failure review happen from a context separate from the implementer, against
+   the PR. Findings go to the responsible implementation agents; they fix, push
+   to the same branch, and **the reviews rerun**. Integration is continuous:
+   implementers commit frequently and push work branches continuously, and the
+   draft PR is opened early and kept updated — **reviews gate the merge into
+   `develop`, not the commit, the push, or the draft PR**
+   ([ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md),
+   2026-08-28 amendment).
 4. **Escalate ambiguity, don't guess.** Conflicting sources of truth or
    unclear scope stop the work and produce a decision request
    (`docs/governance/escalation-policy.md`).
-5. **Production is a human decision.** Only the Human Owner merges a release
-   PR from `develop` into `main`, and **agents may never merge `main`**.
-   Routine integration into `develop` is a different question with a
-   different answer — see
-   [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md);
-   the Human Owner is deliberately **not** required for it.
+5. **Production is a human decision; internal integration is not.** Only the
+   Human Owner merges a production release PR from `develop` into `main`, and
+   **agents may never merge `main`** — absolute, and not waivable by any work
+   order. Integration into `develop` is a different question with a different
+   answer — see
+   [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md), as
+   amended: the **ACET Delivery Controller** merges it once all required checks
+   and independent reviews PASS, and **an internal PR must never require Human
+   Owner review or Human Owner merge**.
 6. **Least privilege.** Agents get only the tools their role needs.
 7. **The server-side rules are the boundary; the hook is not.** GitHub branch
    protection on `main` and `develop` is enforced server-side and is what

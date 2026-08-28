@@ -4,17 +4,29 @@
   (authoritative; mirrored at
   [`docs/work-orders/BOOT-001-governance.md`](../work-orders/BOOT-001-governance.md),
   last synced 2026-08-28)
-- **Branch:** `wo/BOOT-001-governance` (never pushed; nothing committed)
-- **PR:** not yet opened
-- **Phase:** **in review / remediation — three cycles complete; Owner decisions
-  received and Owner-confirmed 2026-08-28; cycle 4 in progress**
-- **Merge-ready:** **No.**
-- **Push-permitted:** **No** — publication is now explicitly gated on a final
-  independent PASS ([ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) §2).
-- **Last updated:** 2026-08-28 by Project Scribe (second update that day:
-  decision attribution corrected to the **Human Owner** after direct
-  confirmation, and the `OQ-0007` credential-boundary verification recorded with
-  its stated limits)
+- **Branch:** `wo/BOOT-001-governance` — **committed and pushed**. Checkpoint
+  commit `3193032a252e87b97d9dd531085521265bfb57af`.
+- **PR:** **draft [#2](https://github.com/Shalom2935/finora/pull/2) → `develop`,
+  open.** A living artifact, updated across review cycles.
+- **Phase:** **in review / remediation — three cycles complete; cycle 4 in
+  progress**, now running under the continuous-integration lifecycle
+- **Merge-ready:** **No.** The merge into `develop` is gated on all required
+  checks and independent reviews passing; three reviews returned FAIL in cycle 3
+  and cycle-4 re-review has not run.
+- **Push-permitted:** **Yes — and no longer a gate at all.** Superseded
+  2026-08-28: commits, pushes and draft-PR creation on a `wo/*` branch are not
+  gated by reviews; **only the merge into `develop` is**
+  ([ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md)
+  amendment; ADR-0005 §1/§3/§4/§5 remain fully in force).
+- **Who merges:** the **ACET Delivery Controller**, on PASS. **Not the Human
+  Owner** — an internal PR to `develop` never requires Owner review or Owner
+  merge ([ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md),
+  as amended). `main` remains the Human Owner's alone, and **no agent may ever
+  merge it**.
+- **Last updated:** 2026-08-28 by Project Scribe (third update that day: two
+  **Human Owner corrections** recorded — the continuous-integration lifecycle,
+  and merge authority for `develop` — together with the checkpoint commit and
+  draft PR #2)
 
 ## Summary
 
@@ -26,8 +38,10 @@ and the secrets/evidence policy.
 
 **Three full remediation-and-review cycles have now run. In cycle 3 all three
 independent reviews returned FAIL again, each on a different narrow High
-finding.** BOOT-001 is **not complete, not merge-ready, and not push-permitted**,
-and nothing in this entry should be read as a completion claim.
+finding.** BOOT-001 is **not complete and not merge-ready**, and nothing in this
+entry should be read as a completion claim. (The phrase "not push-permitted",
+which this paragraph previously carried, was superseded on 2026-08-28: pushing is
+no longer gated — **merging into `develop` is**.)
 
 **An external decision was received on 2026-08-28** — the first this work order
 has had. It closes `OQ-0008` and `OQ-0011`, decides the credential boundary
@@ -37,6 +51,17 @@ same day by the Human Owner (`Shalom2935`) as the Owner's own decision**; the
 Owner has since **acted** on the credential boundary. See
 [Owner decision, 2026-08-28](#owner-decision-2026-08-28-relayed-by-the-product-owner)
 below.
+
+**Two further Human Owner corrections were received on 2026-08-28**, after the
+update above, and are recorded in full below under
+[Human Owner corrections, 2026-08-28](#human-owner-corrections-2026-08-28-continuous-integration-and-develop-merge-authority).
+They change *how BOOT-001 reaches `develop`*, not whether it is done: the work
+branch is now **committed and pushed** (checkpoint
+`3193032a252e87b97d9dd531085521265bfb57af`) with **draft PR
+[#2](https://github.com/Shalom2935/finora/pull/2)** open, reviews run **against
+the PR**, and the **ACET Delivery Controller** — not the Human Owner — merges
+`develop` once everything passes. **BOOT-001 is still not merge-ready**, and
+nothing in those corrections is a completion claim.
 
 **Cycle 4 is in progress.** A `platform-engineer` is concurrently replacing the
 hook architecture — moving from literal dangerous-option matching to a
@@ -81,8 +106,8 @@ Human Owner (`Shalom2935`)** as the Owner's own — see
 
 | Question | Outcome | Recorded in |
 |---|---|---|
-| **`OQ-0011`** — publication in a public repository | **CLOSED.** Finora **remains public**; **no push before final independent PASS**; **remove host/account-specific operational details that provide no public value**; **keep generic security controls and regression tests public**; **security must never depend on hiding the hook implementation**. | [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) |
-| **`OQ-0008`** — merge authority | **CLOSED.** `develop`: **A = Product Owner**, **R = ACET Engineering Lead as Delivery Controller**, **C = independent QA / Security / Failure reviewers**, **I = Human Owner**. `main`: **R and A = Human Owner**. **Agents may never merge `main`.** **The Owner must not be required for routine `develop` integration.** | [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md) |
+| **`OQ-0011`** — publication in a public repository | **CLOSED.** Finora **remains public**; ~~**no push before final independent PASS**~~ (**superseded later the same day** — see the corrections section below; ADR-0005 §2 only); **remove host/account-specific operational details that provide no public value**; **keep generic security controls and regression tests public**; **security must never depend on hiding the hook implementation**. **The last three clauses are fully in force.** | [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) |
+| **`OQ-0008`** — merge authority | **CLOSED — and RE-DECIDED later the same day; see the corrections section below.** As first recorded: `develop`: ~~A = Product Owner, R = ACET Engineering Lead as Delivery Controller~~; **C = independent QA / Security / Failure reviewers**; **I = Human Owner**. `main`: **R and A = Human Owner**. **Agents may never merge `main`.** **The Owner must not be required for routine `develop` integration.** **Current answer: the ACET Delivery Controller is both A and R, and is active now.** | [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md) |
 | **`OQ-0007`** — credential boundary | **Decided and ACTED ON.** **ACET must be the only GitHub CLI identity reachable from this WSL environment**; no token retrieved or printed while verifying. The Owner performed the action; the **boundary decision** is recorded as `Accepted`, with the **residual risk class reduced, not eliminated**. The question is **resolved pending confirmation by the three independent cycle-4 reviewers** — not closed. | [ADR-0003](../decisions/ADR-0003-github-identity-escalation-risk.md) |
 | Architecture remediation | **One final architecture-remediation cycle authorized.** Hook moves to a fail-closed command allowlist with explicit argv grammars. | [ADR-0002 §6](../decisions/ADR-0002-local-enforcement-policy.md) |
 
@@ -187,13 +212,134 @@ property of this repository may depend on hiding the hook implementation.**
 > redacts its own report during the next review cycle.** Until all three have,
 > the redaction is **partial** and the change set still carries the mechanism.
 > The security review's own analysis (§10.6.2) is that a partial redaction is
-> "security theatre", so this is a precondition of ADR-0005 §2's push gate
-> having its intended effect, not a tidy-up.
+> "security theatre". ~~So this is a precondition of ADR-0005 §2's push gate
+> having its intended effect, not a tidy-up.~~ **Updated 2026-08-28: §2's push
+> gate is superseded** (Correction A below), so there is no longer a gate
+> standing behind this redaction — the branch is pushed and the detail is
+> already public. **ADR-0005 §3 is unchanged and now binds at every push**, which
+> makes the reviewer-owned redaction more urgent, not less.
 >
 > The `.claude/` artifacts that carry the same detail — the guard's source
 > comment and its user-facing denial string — are the `platform-engineer`'s.
 > Per ADR-0005 §5 the denial message's *explanatory* value is a security
 > property and is not to be gutted.
+
+## Human Owner corrections, 2026-08-28: continuous integration and `develop` merge authority
+
+**Received directly from the Human Owner (`Shalom2935`) in session on
+2026-08-28, after the decisions recorded above.** Recorded by the Project
+Scribe, who did not make them. Both are dated corrections; **no earlier record
+was rewritten** — each superseded passage is marked in place in the record that
+carries it.
+
+### Correction A — the continuous-integration lifecycle (recorded here for the first time)
+
+**Reviews do not gate commits, pushes, or draft-PR creation on `wo/*` branches.
+Only the merge is gated.**
+
+1. Builders **commit frequently and push work branches continuously**.
+2. After the first meaningful push, **open or update a draft PR targeting
+   `develop`**.
+3. **QA, Security and Failure review the PR.** A failed review generates
+   findings **assigned to the responsible implementation agents**.
+4. Those agents correct, commit and push again to the same branch. **The reviews
+   then rerun.**
+5. **`develop` merges after all required checks and independent reviews PASS.**
+6. **`main` is merged only by the Human Owner**, through a production release PR.
+
+**What this supersedes.** ADR-0005 **§2** ("no push before final independent
+PASS") — and only §2. **ADR-0005's disclosure clauses §1, §3, §4 and §5 remain
+fully in force**, and §3 (no host/account-specific operational detail) now binds
+at **every** push rather than once before a final one. Recorded as a dated
+amendment in
+[ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md).
+
+**The cost, stated rather than glossed.** Under continuous push the branch is
+published **before** the three reviewers have redacted their own reports, so the
+host/account-specific detail those reports carry is already public. The Owner
+took the decision knowing that; the Scribe records it and does not soften it.
+The reviewer-owned redaction is still owed, and is tracked below.
+
+### Correction B — merge authority for `develop` (supersedes part of ADR-0004)
+
+**PRs targeting `develop` are internal and must NEVER require Human Owner review
+or Human Owner merge.**
+
+| Target | Accountable | Responsible | Consulted | Informed |
+|---|---|---|---|---|
+| Merge to `develop` | **ACET Delivery Controller** | **ACET Delivery Controller** (the ACET Engineering Lead acting in that capacity) | independent QA, Security and Failure reviewers | **Human Owner — informed only, explicitly NOT a gate**; Product Owner |
+| Merge to `main` | **Human Owner** | **Human Owner** | — | — |
+
+Once all applicable independent reviews and checks **PASS**, the Delivery
+Controller **must**: (1) update the PR body with final evidence; (2) mark the PR
+ready; (3) merge it into `develop` using the repository-approved merge method;
+(4) verify `develop` advanced to the expected result; (5) verify `main` remains
+unchanged; (6) report the completed internal integration.
+
+**What this supersedes in ADR-0004:** the `develop` RACI split (**A** = Product
+Owner, **R** = Engineering Lead) **and** the deferral of the Delivery
+Controller's installation to a "BOOT-002". **The Delivery Controller is active
+now.** No such work order exists, is planned, or is awaited, and its placeholder
+row was removed from
+[`docs/work-orders/README.md`](../work-orders/README.md) with the removal
+recorded there.
+
+**What this does not touch, and what is reaffirmed:** **no agent may ever merge
+`main`** — absolute, unwaivable by any work order or decision record. The Human
+Owner reviews and merges **only** release PRs from `develop` to `main`.
+
+### Evidence for both corrections
+
+| Item | Value |
+|---|---|
+| Checkpoint commit | `3193032a252e87b97d9dd531085521265bfb57af` on `wo/BOOT-001-governance` |
+| Draft PR | [#2](https://github.com/Shalom2935/finora/pull/2) → `develop`, open |
+| `develop` at the time of this record | `84b6a4256f2ad106fc2b437b20e6b8cce015c981` — **unchanged**; nothing has been merged into it |
+| `main` at the time of this record | `84b6a4256f2ad106fc2b437b20e6b8cce015c981` — **unchanged**; nothing has been merged into it |
+
+Both branch states were read from local refs and `git ls-remote --heads origin`,
+read-only. **No `gh` command was run by the Scribe**, and no GitHub artifact was
+created.
+
+### Records changed to carry these corrections
+
+[ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md) (dated
+superseding section + Status-history row),
+[ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) (dated
+amendment to §2 + Status-history row),
+[ADR-0002](../decisions/ADR-0002-local-enforcement-policy.md) (cross-reference to
+the removed BOOT-002 gate), `CLAUDE.md` §1/§3/§4/§8/§9,
+[`raci.md`](../governance/raci.md),
+[`operating-model.md`](../governance/operating-model.md),
+[`team-charter.md`](../governance/team-charter.md),
+[`escalation-policy.md`](../governance/escalation-policy.md),
+[`definition-of-done.md`](../governance/definition-of-done.md),
+[`docs/work-orders/README.md`](../work-orders/README.md),
+[`WORK-ORDER-TEMPLATE.md`](../work-orders/WORK-ORDER-TEMPLATE.md),
+[`.github/PULL_REQUEST_TEMPLATE.md`](../../.github/PULL_REQUEST_TEMPLATE.md),
+[`open-questions.md`](../requirements/open-questions.md) (`OQ-0008` re-decided,
+`OQ-0011` partly superseded), [`traceability.md`](../requirements/traceability.md),
+[`docs/quality/README.md`](../quality/README.md),
+[`docs/architecture/README.md`](../architecture/README.md),
+[`docs/decisions/README.md`](../decisions/README.md),
+[`docs/status/README.md`](README.md), and the root
+[`README.md`](../../README.md).
+
+### A record delta the Scribe records without adjudicating
+
+**Issue #1's non-goals — mirrored at
+[`docs/work-orders/BOOT-001-governance.md`](../work-orders/BOOT-001-governance.md)
+— still read "No direct push to `main`/`develop`; no merge, force-push, history
+rewrite…".** Under Correction B the Delivery Controller merges BOOT-001's own PR
+into `develop`, which that clause, read literally, forbids. The Scribe does not
+resolve this by editing the mirror: the **issue is authoritative** for the work
+order's text, and only the Product Owner amends it
+([`raci.md`](../governance/raci.md), row "Re-sync a `docs/work-orders/` mirror").
+The hierarchy resolves the substance — `CLAUDE.md` §2 ranks a **rank-1 Owner
+decision above a work order** — so this is recorded as a **text delta to
+re-sync**, not as a conflict that stops work. Direct pushes to `main` and
+`develop` remain prohibited either way; only the PR-merge route into `develop`
+changed.
 
 ## Review verdicts
 
@@ -268,7 +414,10 @@ the current cycle's verdict **and** say how many cycles have run
 | 2026-08-28 | **Owner performs the `OQ-0007` credential-boundary action**; Engineering Lead records read-only verification evidence — one logged-in GitHub CLI account (ACET, active), `admin: false` on this repository, no token-bearing environment variable set; **no token retrieved or printed**. **The absence of the default configuration directory was not independently verified** — that path is denied by the guard's own secret-path rule. ADR-0003 → **`Accepted`, scoped to the boundary decision only**; `OQ-0007` → **resolved pending confirmation by the three cycle-4 reviewers**. |
 | 2026-08-28 | `OQ-0012` opened (non-blocking): the ACET token carries a `workflow` scope broader than BOOT-001 requires, since issue #1 section 7 authorizes no CI. Scope reduction routed to a **future work order**. |
 | 2026-08-28 | **Cycle 4 (in progress)** — `platform-engineer` replacing the hook architecture with a fail-closed command allowlist and explicit argv grammars (ADR-0002 §6); Project Scribe recording the decisions, executing the ADR-0005 §3 redaction in Scribe-owned records, and reconciling status/traceability/indices against cycle-3 reality (FR-35(b), QA-19) |
-| — | **Next: a further re-review by all three reviewer roles**, including each reviewer's own ADR-0005 §3 redaction of its report. Not yet run. Until it has, no completion claim is supportable and no push is permitted. |
+| 2026-08-28 | **Human Owner correction A — the continuous-integration lifecycle**, recorded for the first time: commit frequently, push continuously, draft PR early and kept updated, reviews run **on the PR**, findings route to the responsible implementation agents, reviews rerun after each fix, and **only the merge into `develop` is gated**. Supersedes **ADR-0005 §2** only; ADR-0005 §1/§3/§4/§5 remain fully in force, with §3 now binding at every push. |
+| 2026-08-28 | **Work branch committed and pushed** — checkpoint commit `3193032a252e87b97d9dd531085521265bfb57af`; **draft PR [#2](https://github.com/Shalom2935/finora/pull/2) opened to `develop`**. `develop` and `main` both remain at `84b6a4256f2ad106fc2b437b20e6b8cce015c981`; nothing merged into either. |
+| 2026-08-28 | **Human Owner correction B — merge authority for `develop`**: the **ACET Delivery Controller** is **both Accountable and Responsible**, reviewers Consulted, **Human Owner Informed only and explicitly not a gate**, and the role is **active now**. Supersedes ADR-0004's `develop` RACI split and its BOOT-002 deferral. **`main` unchanged: Human Owner only, and no agent may ever merge it.** |
+| — | **Next: a further re-review by all three reviewer roles** against draft PR #2, including each reviewer's own ADR-0005 §3 redaction of its report. Not yet run. Until it has, no completion claim is supportable and **the merge into `develop` is not permitted** — the push no longer is, and never was, the gate under the corrected lifecycle. |
 
 ## Blockers / open questions
 
@@ -300,14 +449,22 @@ the current cycle's verdict **and** say how many cycles have run
   **Delivery Controller**; `main` = Human Owner, R and A, and **never an
   agent**. Recorded in
   [ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md).
-  `docs/governance/raci.md` no longer violates its own legend. **The capability
-  is installed by BOOT-002; PR merge stays denied to every agent until then.**
+  `docs/governance/raci.md` no longer violates its own legend. **RE-DECIDED by
+  the Human Owner later the same day** — the **ACET Delivery Controller** is now
+  **both Accountable and Responsible**, the Human Owner is **Informed only and
+  not a gate**, and the role is **active now**. ~~The capability is installed by
+  BOOT-002; PR merge stays denied to every agent until then.~~ **Superseded** —
+  see
+  [Human Owner corrections, 2026-08-28](#human-owner-corrections-2026-08-28-continuous-integration-and-develop-merge-authority).
 - **RESOLVED 2026-08-28 by the Human Owner — `OQ-0011`** (relayed by the Product
-  Owner, Owner-confirmed the same day)**:** Finora remains public; the push is
+  Owner, Owner-confirmed the same day)**:** Finora remains public; ~~the push is
   gated
-  on a final independent PASS; host/account-specific operational detail is
+  on a final independent PASS~~ (**§2 superseded later the same day** by
+  Correction A); host/account-specific operational detail is
   removed from Scribe-owned records; controls and regression tests stay public;
-  security may never depend on hiding the hook implementation. Recorded in
+  security may never depend on hiding the hook implementation. **Those three
+  clauses — ADR-0005 §3, §4 and §5 — are fully in force**, and §3 now binds at
+  every push. Recorded in
   [ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md).
   **The reviewer-report redaction dependency is open** — see the callout above.
 - **`OQ-0012` — new, open, NON-BLOCKING (opened 2026-08-28).** The ACET token
@@ -368,19 +525,31 @@ rather than asserted.
 
 ## Evidence
 
-Nothing has been committed, pushed, merged, deployed, or opened as a PR. The
-changed-file list below is the *working tree*, not a commit.
+**Updated 2026-08-28 — the "nothing committed, nothing pushed, no PR" statement
+this section used to carry is no longer true, and is corrected rather than left
+to go stale.** BOOT-001 is now **committed** (checkpoint
+`3193032a252e87b97d9dd531085521265bfb57af`), **pushed**, and open as **draft PR
+[#2](https://github.com/Shalom2935/finora/pull/2)** to `develop`, under the
+continuous-integration lifecycle the Human Owner decided on 2026-08-28.
+**Nothing has been merged or deployed**: `develop` and `main` both remain at
+`84b6a4256f2ad106fc2b437b20e6b8cce015c981`.
 
-- **Changed-file list:** reproduce with `git status --porcelain=v1 -uall` on
-  `wo/BOOT-001-governance`. It will be restated exactly in the draft PR body
-  per issue #1 section 9; it is not frozen here because the tree is actively
-  being remediated — a `platform-engineer` is changing `.claude/` and the
-  Project Scribe has just changed `docs/`, `README.md` and `CLAUDE.md` in this
-  cycle-4 update. As a dated reference point, all three cycle-2 reports
+- **Changed-file list:** reproduce with
+  `git diff --stat 84b6a4256f2ad106fc2b437b20e6b8cce015c981..HEAD` on
+  `wo/BOOT-001-governance`, plus `git status --porcelain=v1 -uall` for anything
+  not yet committed in the current cycle. It is restated in the PR body per
+  issue #1 section 9 and kept current there; it is not frozen here because the
+  tree is actively being remediated — a `platform-engineer` is changing
+  `.claude/` and the Project Scribe has changed `docs/`, `README.md` and
+  `CLAUDE.md` in this cycle-4 update. As a dated reference point, all three
+  cycle-2 reports
   independently recorded 60 changes (59 untracked plus a modified `README.md`)
   at `HEAD` `84b6a42`, with the work branch unpushed and no PR in existence;
   the cycle-3 reports recorded the same baseline commit and the same "unpushed,
-  no PR" state. **That count is a dated reference point, not a current claim.**
+  no PR" state. **That count is a dated reference point, not a current claim**,
+  and the "unpushed, no PR" half of it describes a state that ended on
+  2026-08-28 with commit `3193032a252e87b97d9dd531085521265bfb57af` and draft PR
+  [#2](https://github.com/Shalom2935/finora/pull/2).
   Two of them also note that `.gitignore` and
   `.claude/agents/tests/validate_agents.py` are not enumerated by name in any
   issue #1 section 5 deliverable, and must therefore be named explicitly in the
@@ -444,11 +613,14 @@ changed-file list below is the *working tree*, not a commit.
   and rephrasing around a denial is prohibited. **This is attestation plus
   corroboration, not independent filesystem proof.** The Project Scribe did not
   re-run any of it; the evidence is the Engineering Lead's and is quoted here.
-- **Confirmed not done:** no commit, no push, no PR, no merge, no issue
-  comment, no label creation, no deployment, no repository-administration
-  action. Nothing outside this work order's authorized scope was changed. **The
-  three review reports under `docs/quality/` were not edited by the Scribe in
-  this or any cycle.** In the 2026-08-28 record-correction update the Scribe
-  additionally ran **no `gh` command of any kind**, created **no GitHub
-  artifact**, touched **nothing under `.claude/`**, and never set, unset, or
-  overrode any identity variable.
+- **Confirmed not done (as of this update):** **no merge into `develop` or
+  `main`** — both remain at `84b6a4256f2ad106fc2b437b20e6b8cce015c981` — no
+  deployment, no repository-administration action, no label creation. Nothing
+  outside this work order's authorized scope was changed. **The three review
+  reports under `docs/quality/` were not edited by the Scribe in this or any
+  cycle.** In the 2026-08-28 corrections update the Scribe ran **no `git add`,
+  `commit`, `push`, `reset`, `checkout`, `clean` or `stash`**, ran **no `gh`
+  command of any kind**, created **no GitHub artifact**, touched **nothing under
+  `.claude/`** and no `.gitignore`, and never set, unset, or overrode any
+  identity variable. The commit and push recorded above were performed by the
+  Human Owner, who holds all Git/GitHub operations for this work order.

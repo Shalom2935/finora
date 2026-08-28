@@ -1,7 +1,7 @@
 # Secrets Policy
 
-**Status:** Draft — pending BOOT-001 merge (proposed as part of BOOT-001; in
-force once the Owner merges BOOT-001) · **Owner of this document:** Security
+**Status:** Draft — pending BOOT-001 integration (proposed as part of BOOT-001;
+in force once BOOT-001 is merged into `develop`) · **Owner of this document:** Security
 Reviewer (content), Project Scribe (recording changes)
 
 ## What counts as a secret

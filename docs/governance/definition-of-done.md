@@ -1,11 +1,13 @@
 # Definition of Done
 
-**Status:** Draft — pending BOOT-001 merge (proposed as part of BOOT-001; in
-force once the Owner merges BOOT-001) · **Owner of this document:** Project
-Scribe
+**Status:** Draft — pending BOOT-001 integration (proposed as part of BOOT-001;
+in force once BOOT-001 is merged into `develop`) · **Owner of this document:**
+Project Scribe
 
-A work order is **done** — ready to be reported complete in its draft PR —
-only when all of the following are true.
+A work order is **done when its pull request has been merged into `develop`** by
+the ACET Delivery Controller — not when a PR is opened, and not when a PR sits
+waiting for a human. Every item below must be true **before** that merge, and
+the merge itself is the last item.
 
 - [ ] Every deliverable the work order lists actually exists in the work
       branch, and nothing outside the work order's scope was changed.
@@ -32,11 +34,26 @@ only when all of the following are true.
       present in the diff.
 - [ ] Internal Markdown links in changed docs resolve, and (where
       applicable) `git diff --check` passes.
-- [ ] The draft PR to `develop` references the work-order issue
-      (`Closes #N`), lists the exact changed-file list, and includes
-      reproducible evidence per `CLAUDE.md` section 8.
-- [ ] Nothing was merged, pushed to `main`/`develop`, or deployed by an
-      agent.
+- [ ] The PR to `develop` references the work-order issue (`Closes #N`), lists
+      the exact changed-file list, and includes reproducible evidence per
+      `CLAUDE.md` section 8. The body was **kept updated across review cycles**,
+      not written once.
+- [ ] Nothing was pushed directly to `main` or `develop`, nothing was merged
+      into `main`, and nothing was deployed by an agent.
+- [ ] **All required checks and all applicable independent reviews PASS.** This
+      is the one gate on the merge.
+- [ ] **The ACET Delivery Controller has merged the PR into `develop`** using
+      the repository-approved merge method, having first updated the PR body
+      with the final evidence and marked the PR ready — and has **verified that
+      `develop` advanced to the expected result and that `main` remains
+      unchanged**, then reported the completed internal integration.
+
+**The Definition of Done ends at a merged `develop`.** A reviewed, passing
+internal PR left open for a human to merge is **not** done; internal PRs never
+require Human Owner review or Human Owner merge
+([ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md), as
+amended 2026-08-28). Reaching `main` is a separate, later act — a production
+release PR merged by the Human Owner, and **by no agent, ever**.
 
 A work order that cannot satisfy one of these items is not done — it either
 goes back to an implementer, or the gap is recorded as an explicit,

@@ -91,7 +91,7 @@ each cycle:
 | 1 | Push, commit, or deletion that would **update or delete a protected branch** (`main`, `develop`) — whatever spelling names it: a literal branch name, a `HEAD`/`@` refspec, the branch the checkout happens to be on, or a ref-set flag that pushes more than one branch (`--all`, `--tags`, `--follow-tags`, `--mirror`) | Protected branches change only through a reviewed PR; `main` only by the Owner. The rule is about the *ref that ends up updated*, not about how the command spells it. **This row states intent, not verified coverage** — see the divergence recorded in [§5](#5-verified-divergences-between-this-policy-and-the-shipped-guard). |
 | 2 | Any force-push or force-equivalent (including force-marked refspecs and whole-remote-rewriting push modes) | "No force-push, history rewrite, or destructive cleanup on shared branches" (`CLAUDE.md` section 3). |
 | 3 | Destructive local git cleanup/reset that discards work, and local history/ref rewriting that makes discarded work unrecoverable or moves a protected ref without going through `push` | Evidence must survive; a discarded working tree cannot be reviewed. This restates `CLAUDE.md` section 3's existing prohibition on "force-push, history rewrite, or destructive cleanup", it does not add a new one. **Intent, not verified coverage** — see [§5](#5-verified-divergences-between-this-policy-and-the-shipped-guard). |
-| 4 | `gh pr merge` and merge-equivalent API calls | Only a human merges; no agent merges anything (`CLAUDE.md` section 9). |
+| 4 | `gh pr merge` and merge-equivalent API calls **that would merge into `main`** | **`main` is merged only by the Human Owner. No agent may ever merge `main`** — absolute, unwaivable, and not narrowed by anything below (`CLAUDE.md` section 9). **Amended 2026-08-28** (superseded intent, preserved below): a merge of an internal PR **into `develop`**, performed by the **ACET Delivery Controller** once all required checks and independent reviews PASS, is **permitted** ([ADR-0004](ADR-0004-merge-authority-delivery-controller.md), superseding amendment). **This row states intent, not verified coverage** — the guard change is the `platform-engineer`'s and is subject to independent re-review; see [§5](#5-verified-divergences-between-this-policy-and-the-shipped-guard). |
 | 5 | Repository-administration API mutations (visibility, collaborators, rulesets, branch protection, default branch, transfer, security settings) | Reserved to the Owner; `docs/governance/raci.md` marks these rows "no non-Owner participation by design". |
 | 6 | Owner-only mutations: releases, secrets, variables, workflow runs, deployments | Same reservation; `gh secret set` is additionally a credential mutation. |
 | 7 | Credential-disclosure commands (printing an auth token, filling a git credential, and equivalents) | A printed token is a live secret in a transcript (`docs/security/secrets-policy.md`). Denied regardless of verified identity — these are disclosure, not ordinary reads. |
@@ -291,7 +291,7 @@ allowlist with explicit argv grammars**, for these command families:
 | **GitHub CLI** | `gh`, including `gh api` and `gh auth`/`gh config` |
 | **Credentials** | credential-disclosure and credential-mutation commands (§1 item 7) |
 | **Deployment** | the deployment/cloud-provisioning binaries of §1 item 10 |
-| **Publication** | commands whose effect is to publish — push, release, and equivalents (see [ADR-0005](ADR-0005-public-repository-disclosure-policy.md) §2, which gates publication on a final independent PASS) |
+| **Publication** | commands whose effect is to publish — push, release, and equivalents. ~~(see [ADR-0005](ADR-0005-public-repository-disclosure-policy.md) §2, which gates publication on a final independent PASS)~~ **Amended 2026-08-28: ADR-0005 §2 is superseded** — work-branch pushes are continuous and ungated; releases remain Owner-only. ADR-0005 §3 (no host/account-specific operational detail) is in force and now binds at **every** push |
 
 For a command in one of these families, the guard matches the **whole argv
 against an explicit grammar** for that subcommand — an allowlist of permitted
@@ -477,6 +477,20 @@ unconfirmed by the Owner.
 | 2026-08-28 | 2 | Project Scribe | Amended after the three cycle-2 reviews, to remediate **FR-28(a)/(b)**, **QA report finding QA-6**, **SEC-11** and **FR-23**. (1) §1 item 1 rewritten to state the protected-branch intent in terms of *the ref that ends up updated* rather than implying verified coverage of every spelling. (2) §1 item 8 rewritten to state the identity intent as environment variables, tool flags **and** the tools' own account-management subcommands — the previous wording said "variables and flags" while the shipped guard covered neither `gh auth …` nor `gh config set`. (3) §1 item 3 sharpened to name local history/ref rewriting, restating `CLAUDE.md` section 3 rather than adding policy. (4) §2 gained three rows (analysis budget exhausted; heredoc body fed to a shell; hook unreachable) so both fail directions are recorded, not just the convenient ones. (5) §3 retitled and prefaced to make clear that "accepted" means *proposed for acceptance*, and gained limit 7 (`cd` is not tracked), which `.claude/hooks/README.md` disclosed and this ADR did not (QA-11). (6) New §5 records the verified divergences between this policy and the shipped guard, as filed by the three reviewer roles, **none of them accepted**. (7) The Consequences bullet quoted below was replaced with a dated verification statement. |
 | 2026-08-28 | 3 | Project Scribe | Amended after the three cycle-3 reviews, and to record the architecture change authorized for cycle 4. Remediates **FR-35(a)/(b)**, **QA report finding QA-18**, and the record half of **QA-19**. (1) **New §0** states the distinction between server-enforced protection and local defence-in-depth plainly, with the two corollaries reviewers have had to restate every cycle — the central lesson of three cycles, previously implicit rather than stated. (2) **§3 limit 4 corrected**: it claimed `Write`/`Edit` are uninspected, which is false — `Write`/`Edit`/`MultiEdit`/`NotebookEdit` are inspected for **secret paths**; **governance** paths are what is uninspected. Superseded sentence preserved below. (3) **§5 split and re-dated**: §5.1 keeps the eleven cycle-2 rows *as filed* and adds a cycle-3 state column — **ten verified closed, one reduced-not-closed** — and §5.2 records the ten cycle-3 divergences (**SEC-25**, **FR-31**/**QA-20**, SEC-26, SEC-27/FR-32, SEC-28, FR-33, FR-34, SEC-29, QA-18/FR-35(a), FR-35(b)/QA-19), **none accepted, none closed**. Before this, all eleven §5 rows read `Open` against code that had moved — exactly the record-versus-reality failure §5 exists to prevent. (4) **New §6** records the move from literal dangerous-option matching to a **fail-closed command allowlist with explicit argv grammars** for the Git / GitHub CLI / credentials / deployment / publication families, with the rationale (three cycles proved enumerating dangerous spellings does not converge), what it does *not* change, its known costs, and why it amends this ADR rather than superseding it. (5) Alternatives table updated: the blanket-`Bash`-allowlist row notes its partial supersession by §6, and "another round of literal enumeration" is recorded as explicitly rejected. (6) Consequences gained a dated cycle-3 verification paragraph; the cycle-2 paragraph is retained as history. (7) Residual-risk follow-up extended to R11. **No §1 denial class and no §2 fail direction was changed by this amendment.** |
 
+| 2026-08-28 | 4 | Project Scribe | Amended to carry **two Human Owner corrections received directly on 2026-08-28**, recorded in full in [ADR-0004](ADR-0004-merge-authority-delivery-controller.md) and [ADR-0005](ADR-0005-public-repository-disclosure-policy.md). (1) **§1 item 4 narrowed in intent**: the merge denial now names **`main`** — which stays **absolute and unwaivable** — while a merge of an internal PR **into `develop`** by the **ACET Delivery Controller**, once all required checks and independent reviews PASS, is **permitted**. The superseded intent is preserved verbatim below. (2) **§6's "Publication" family re-annotated**: ADR-0005 **§2**'s push gate is superseded, so work-branch pushes are continuous and ungated; **ADR-0005 §3 is in force and now binds at every push**, and releases remain Owner-only. (3) The Traceability cross-reference to a future "BOOT-002" amending item 4 is superseded — the Delivery Controller is active now. **No other §1 denial class and no §2 fail direction was changed.** **This amendment changes recorded *intent* only. The guard itself is the `platform-engineer`'s, concurrent with this record, and is subject to the same independent re-review as everything else — recording an intent is not implementing it (§5 exists for exactly this gap).** |
+
+**Superseded text, preserved verbatim (cycle-1/2/3 §1 denial class 4 intent):**
+
+> | 4 | `gh pr merge` and merge-equivalent API calls | Only a human merges; no
+> agent merges anything (`CLAUDE.md` section 9). |
+
+That intent was accurate under ADR-0004 as originally recorded, which deferred
+the Delivery Controller's installation to a future work order. The **Human
+Owner superseded that on 2026-08-28**: the Delivery Controller is active now and
+merges internal `develop` PRs itself. **What did not change, and must never be
+read as having changed, is `main`** — no agent may ever merge it, under any
+work order, decision record, or instruction.
+
 **Superseded text, preserved verbatim (cycle-1 Consequences bullet):**
 
 > - **Negative / risk:** recording a policy does not implement it. At the time of
@@ -533,8 +547,13 @@ for the same reason as the paragraph above.
 - Related decisions: [ADR-0003](ADR-0003-github-identity-escalation-risk.md)
   (the identity-escalation risk this policy reduces but cannot eliminate);
   [ADR-0004](ADR-0004-merge-authority-delivery-controller.md) (merge authority
-  — §1 item 4's `gh pr merge` denial is the rule BOOT-002 will have to amend
-  for the Delivery Controller);
+  — ~~§1 item 4's `gh pr merge` denial is the rule BOOT-002 will have to amend
+  for the Delivery Controller~~; **superseded 2026-08-28 by a Human Owner
+  correction: the ACET Delivery Controller is active now, so §1 item 4's
+  merge denial is amended under **this** work order rather than a future one.
+  The change to the local guard is the `platform-engineer`'s, is concurrent with
+  this record, and is subject to independent re-review. **The `main` denial is
+  not in scope for it and stays absolute** — no agent may ever merge `main`);
   [ADR-0005](ADR-0005-public-repository-disclosure-policy.md) (§5 of which
   forecloses "hide the hook implementation" as a mitigation, and §2 of which
   gates the publication family named in §6).

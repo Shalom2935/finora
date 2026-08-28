@@ -1,8 +1,8 @@
 # Escalation Policy
 
-**Status:** Draft — pending BOOT-001 merge (proposed as part of BOOT-001; in
-force once the Owner merges BOOT-001) · **Owner of this document:** Project
-Scribe
+**Status:** Draft — pending BOOT-001 integration (proposed as part of BOOT-001;
+in force once BOOT-001 is merged into `develop`) · **Owner of this document:**
+Project Scribe
 
 ## When to stop and escalate
 
@@ -42,7 +42,8 @@ Stop implementation and raise a decision request
 | Requirement/priority ambiguity | Product Owner | ADR + requirement update |
 | Architecture/technology choice not yet authorized | Owner (via new/updated work order) | ADR |
 | Anything touching `main` or production | Human Owner only; agents may never merge `main` | ADR + release PR |
-| Routine integration of a reviewed work order into `develop` | **Not an escalation.** Accountable = Product Owner; Responsible = Engineering Lead as Delivery Controller; the three independent reviewers are Consulted; the Human Owner is Informed. **Do not route this to the Owner** ([ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md)) | PR + status entry |
+| Routine integration of a reviewed work order into `develop` | **Not an escalation.** Accountable **and** Responsible = the **ACET Delivery Controller**; the three independent reviewers are Consulted; the Human Owner is **Informed only and is explicitly not a gate**. **Never route this to the Owner** — an internal PR must never require Owner review or Owner merge ([ADR-0004](../decisions/ADR-0004-merge-authority-delivery-controller.md), as amended 2026-08-28) | PR + status entry |
+| A reviewed internal PR that has passed all checks and reviews and is sitting unmerged | **Not an escalation, and not an Owner question.** The Delivery Controller merges it. Leaving it open for a human is the failure mode `OQ-0008` / FR-08 recorded | PR merge record + status entry |
 | Repository administration or deployment | Owner only, outside agent authority entirely | N/A — not an agent action |
 | Local hook/config policy change | Engineering Lead proposes, Scribe records, Owner informed | ADR |
 

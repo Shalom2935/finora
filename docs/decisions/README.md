@@ -12,8 +12,8 @@ Project Scribe.
 | [ADR-0001](ADR-0001-monorepo-boundary.md) | Monorepo boundary: apps/client, apps/api, packages/contracts, packages/domain | Proposed | 2026-08-28 |
 | [ADR-0002](ADR-0002-local-enforcement-policy.md) | Local enforcement policy for Claude Code hooks | Proposed (amended 2026-08-28 after the cycle-2 **and** cycle-3 reviews; §6 records the move to a fail-closed command allowlist — see its Amendment history) | 2026-08-28 |
 | [ADR-0003](ADR-0003-github-identity-escalation-risk.md) | An admin-capable GitHub identity is reachable from the agent shell | **Accepted** (Human Owner, 2026-08-28) — **scoped to the credential-boundary decision only**; residual risk class **reduced, not eliminated**; `OQ-0007` **resolved pending cycle-4 reviewer confirmation** | 2026-08-28 |
-| [ADR-0004](ADR-0004-merge-authority-delivery-controller.md) | Merge authority for `develop` and `main`, and the Delivery Controller role | **Accepted** (Human Owner, 2026-08-28; relayed by the Product Owner, Owner-confirmed the same day) — role *installed* by BOOT-002 | 2026-08-28 |
-| [ADR-0005](ADR-0005-public-repository-disclosure-policy.md) | Finora stays public; what may and may not be published in it | **Accepted** (Human Owner, 2026-08-28; relayed by the Product Owner, Owner-confirmed the same day) | 2026-08-28 |
+| [ADR-0004](ADR-0004-merge-authority-delivery-controller.md) | Merge authority for `develop` and `main`, and the Delivery Controller role | **Accepted** (Human Owner, 2026-08-28) — **amended the same day by a superseding Owner correction**: the **ACET Delivery Controller is both A and R for `develop` and is active now**; the Human Owner is Informed only. `main` unchanged | 2026-08-28 |
+| [ADR-0005](ADR-0005-public-repository-disclosure-policy.md) | Finora stays public; what may and may not be published in it | **Accepted** (Human Owner, 2026-08-28) — **§2 (push gate) superseded the same day** by the continuous-integration lifecycle; **§1, §3, §4 and §5 fully in force** | 2026-08-28 |
 
 Add new rows as ADRs are created; keep the table in ID order.
 
@@ -111,11 +111,24 @@ read-only corroboration, not independent filesystem proof**; and `OQ-0007` is
 who may return it to blocking. Accepting a boundary policy is still not the same
 as proving a risk gone.
 
+**And what changed once more on 2026-08-28.** The Human Owner issued two further
+corrections directly: (A) the **continuous-integration lifecycle** — reviews gate
+the **merge**, not the commit, the push, or the draft PR — recorded as a dated
+amendment superseding **ADR-0005 §2** and nothing else; and (B) **merge
+authority for `develop`** — the **ACET Delivery Controller** is both Accountable
+and Responsible, the reviewers are Consulted, the **Human Owner is Informed only
+and is not a gate**, and the role is **active now** — recorded as a dated
+superseding section in ADR-0004. In both records the superseded text is **marked
+in place and preserved**, and a new Status-history row names the date, the
+decider and what changed. **`main` is untouched by either correction: only the
+Human Owner merges it, and no agent ever may.**
+
 The same rule governs the `**Status:**` header on the governance, secrets, and
-evidence documents. They read **"Draft — pending BOOT-001 merge (proposed as
-part of BOOT-001; in force once the Owner merges BOOT-001)"**, which means
-exactly that: proposed, not approved. They flip in a dated follow-up Scribe
-change once the Owner actually merges — never pre-emptively.
+evidence documents. They read **"Draft — pending BOOT-001 integration (proposed
+as part of BOOT-001; in force once BOOT-001 is merged into `develop`)"**, which
+means exactly that: proposed, not approved. They flip in a dated follow-up Scribe
+change once BOOT-001 is actually merged into `develop` by the ACET Delivery
+Controller — never pre-emptively.
 
 This convention was introduced to remediate **FR-09** in
 [`docs/quality/BOOT-001-failure-review.md`](../quality/BOOT-001-failure-review.md),

@@ -639,8 +639,97 @@ class ParseFailure(Exception):
         self.line = line
 
 
+# ---------------------------------------------------------------------------
+# Redirection FILE-DESCRIPTOR prefixes.
+#
+# `shlex(punctuation_chars=True)` tokenizes `2>&1` as three tokens --
+# `['2', '>&', '1']` -- because it splits the punctuation run `>&` off the
+# preceding word. The `2` is a FILE DESCRIPTOR, not an argument, but the
+# splitter emitted it as one, so every grammar with a strict positional count
+# saw one extra positional:
+#
+#     git push -u origin wo/X          ->  2 positionals   ALLOW
+#     git push -u origin wo/X 2>&1     ->  3 positionals   DENY  (spurious)
+#     git status 2>&1                  ->  no count        ALLOW (masked it)
+#
+# `2>&1` is the standard way every builder captures stderr, so this converted
+# an ordinary evidence-gathering command into a denial while the identical
+# command without the redirection was allowed. That is a correctness bug in
+# the tokenizer, not a policy: it changed the DECISION based on where output
+# goes.
+#
+# The fix strips the descriptor digits before tokenizing, matching bash's own
+# rule: a digit run is a descriptor only when it is DIRECTLY attached to `<`
+# or `>` and is itself at a word boundary. Consequences that matter:
+#
+#   * `cmd >2>&1` is untouched -- there `2` is the FILENAME stdout is
+#     redirected to, which is why `>` and `<` are excluded from the boundary
+#     set below;
+#   * `cmd a2>&1` is untouched -- `a2` is a word, not a descriptor;
+#   * quoted text is untouched -- `git commit -m "see 2>&1"` is a message;
+#   * `&>`/`&>>` never had the problem (no leading digit) and still do not.
+#
+# This never turns a denial into an allow for the protected assets: the token
+# removed is always a bare digit run, which is never a branch name, a remote,
+# a path, or a command. `git push --force origin main 2>&1` stays denied, and
+# `gh pr merge 2>&1` correctly reads as BARE `gh pr merge` -- which is exactly
+# what bash would run, and is denied for having no explicit PR number.
+# ---------------------------------------------------------------------------
+
+# Characters after which a digit run can only be a descriptor. `>` and `<` are
+# deliberately absent (see above), and so is `&`: in `>&1>&2` the `1` is the
+# OPERAND of the first `>&`, not a descriptor.
+FD_PREFIX_BOUNDARY = set(" \t\r\n;|()")
+ASCII_DIGITS = set("0123456789")
+
+
+def strip_fd_redirect_prefixes(line):
+    """Remove the descriptor digits of `N>`, `N>>`, `N>&M`, `N<`, `N<>`, `N>|`.
+
+    Quote- and escape-aware: text inside `'...'` or `"..."`, and any
+    backslash-escaped character, is copied through untouched.
+    """
+    out = []
+    i = 0
+    n = len(line)
+    quote = None
+    while i < n:
+        ch = line[i]
+        if quote is not None:
+            out.append(ch)
+            if quote == '"' and ch == "\\" and i + 1 < n:
+                out.append(line[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch == "\\" and i + 1 < n:
+            out.append(ch)
+            out.append(line[i + 1])
+            i += 2
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch in ASCII_DIGITS and (not out or out[-1] in FD_PREFIX_BOUNDARY):
+            j = i
+            while j < n and line[j] in ASCII_DIGITS:
+                j += 1
+            if j < n and line[j] in "<>":
+                i = j               # the digits are a descriptor: drop them
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def split_line_into_simple_commands(line):
     """Return [(tokens, reads, writes), ...] for one already-cleaned line."""
+    line = strip_fd_redirect_prefixes(line)
     try:
         lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
@@ -1765,14 +1854,18 @@ def classify_git(argv):
 # FINORA_SECTION_GH
 #
 # `gh` is DENY BY DEFAULT and enumerated as (noun, verb) pairs. Only reads
-# and three narrowly-shaped write grammars exist; everything else -- `pr
-# merge`, `pr close`, `repo edit`, `release create`, `secret set`, `workflow
+# and four narrowly-shaped write grammars exist, plus the Delivery-Controller
+# PR class documented at GH_DELIVERY_PR_COMMANDS; everything else -- `pr
+# close`, `pr reopen`, `repo edit`, `release create`, `secret set`, `workflow
 # run`, `auth switch/login/logout/refresh/setup-git`, `config set`, `alias
 # set/import`, `ruleset ...` -- is absent from the table and therefore denied,
 # with no denylist to keep in step with gh's release notes.
 #
 # The `gh api` handler adds three structural rules that a verb list cannot
-# express: GET only, no GraphQL, and no file/stdin expansion.
+# express: GET only, no GraphQL, and no file/stdin expansion. Those three are
+# also what keeps the API equivalents of a merge (`PUT .../pulls/N/merge`,
+# GraphQL `mergePullRequest`) closed while `gh pr merge` is conditionally
+# open: only the latter has a base ref the guard can verify.
 # ===========================================================================
 
 GH_GLOBAL_FLAGS = {"--version", "--help"}
@@ -1895,19 +1988,91 @@ GH_API_SPEC = ArgvSpec(
 )
 
 GH_MERGE_NOTE = (
-    "merging, closing or reopening a pull request is an Owner decision and is "
-    "not delegated to an agent by any current work order (CLAUDE.md section 9). "
-    "The Delivery Controller that BOOT-002 installs is the sanctioned path for "
-    "PR state changes."
+    "closing or reopening a pull request is an Owner decision and is not "
+    "delegated to an agent by any current work order (CLAUDE.md section 9)."
+)
+
+# ---------------------------------------------------------------------------
+# --- Delivery-Controller PR grammars ---------------------------------------
+#
+# OWNER DECISION, 2026-08-28. A pull request targeting `develop` is INTERNAL
+# and must never wait on Human Owner review or an Owner merge. After every
+# applicable independent review and check has PASSED, the ACET Delivery
+# Controller updates the PR body, marks it ready, and merges it into
+# `develop`. The Human Owner reviews and merges only a release PR from
+# `develop` to `main`.
+#
+# This is the single most dangerous capability in the guard, so it is the one
+# with the most conditions. It is allowed ONLY when ALL of the following are
+# true, and any one of them being unknown is a DENIAL:
+#
+#   1. the command is exactly `gh pr merge|ready|edit <number> [options]`,
+#      parsed against the minimal option tables below -- no `--repo`, no
+#      `--auto`, no `--rebase`, no short options, no abbreviations;
+#   2. an EXPLICIT PR number is present, and is a plain positive integer.
+#      A bare `gh pr merge` acts on the current branch's PR implicitly, which
+#      is the same class of accident as a bare `git push`;
+#   3. `--admin` is absent -- see GH_ADMIN_FLAG_NOTE. That flag bypasses
+#      required status checks and required reviews, i.e. precisely the gate
+#      the Owner's decision preserves. It is denied even for a `develop` PR;
+#   4. `gh pr merge` names exactly one merge method, and it is one of the
+#      repository-approved ones (`--squash`, `--merge`). `--rebase` rewrites
+#      the commits it lands and is not approved;
+#   5. the acting identity verifies as EXPECTED_ACTOR -- a merge is a
+#      mutating operation like any other write in this family;
+#   6. the pull request's base ref is POSITIVELY VERIFIED as `develop` by
+#      querying it. `main`, any other base, and every failure to determine
+#      the base (gh missing, non-zero exit, empty output, malformed JSON,
+#      wrong JSON shape, missing/blank `baseRefName`, timeout) are denials.
+#      The guard never infers the base and never defaults to allow.
+#
+# `gh api` equivalents of merging (`PUT .../pulls/N/merge`, GraphQL
+# `mergePullRequest`) remain denied by the GET-only and no-GraphQL rules:
+# those paths carry no base-ref check, so the sanctioned path is `gh pr merge`
+# with the verification above.
+#
+# AMENDABLE ONLY BY AN APPROVED WORK ORDER + ADR.
+# ---------------------------------------------------------------------------
+GH_DELIVERY_BASE_REF = "develop"
+
+# Kept below `run()`'s default so that the worst case -- identity probe (8 s)
+# plus base-ref probe -- still lands inside the hook's declared 20 s timeout.
+GH_BASE_REF_PROBE_TIMEOUT = 6
+
+GH_PR_NUMBER_RE = re.compile(r"^[1-9][0-9]{0,9}$")
+
+GH_PR_MERGE_METHOD_FLAGS = ("--squash", "--merge")
+
+GH_DELIVERY_PR_COMMANDS = {
+    ("pr", "merge"): ArgvSpec(flags=("--squash", "--merge", "--delete-branch")),
+    ("pr", "ready"): ArgvSpec(),
+    ("pr", "edit"): ArgvSpec(values=("--body-file",)),
+}
+
+GH_DELIVERY_HINT = (
+    "the only Delivery-Controller grammars are `gh pr edit <number> "
+    "--body-file <path>`, `gh pr ready <number>` and `gh pr merge <number> "
+    "(--squash|--merge) [--delete-branch]`, each on a pull request whose base "
+    "ref verifies as `develop`."
+)
+
+GH_ADMIN_FLAG_NOTE = (
+    "`--admin` merges with administrator privileges, bypassing required status "
+    "checks and required reviews. Those checks ARE the gate the Owner's "
+    "decision preserves -- the Delivery Controller may merge only AFTER they "
+    "pass, so a flag whose entire purpose is to skip them is denied "
+    "unconditionally, including on a `develop` pull request and including "
+    "with a verified identity."
 )
 
 
 def gh_family_denial(detail, alternative=None):
     return deny_reason(
         f"the `gh` family is DENY-BY-DEFAULT in this repository: {detail} "
-        "Only explicitly enumerated read operations and three narrow write "
-        "grammars are allowed, so an unlisted command fails closed by "
-        "construction (CLAUDE.md sections 3 and 9).",
+        "Only explicitly enumerated read operations, four narrow write "
+        "grammars and the Delivery-Controller PR class are allowed, so an "
+        "unlisted command fails closed by construction "
+        "(CLAUDE.md sections 3 and 9).",
         alternative,
     )
 
@@ -1939,6 +2104,167 @@ def gh_identity_denial(verb_label, detail):
         "confirm the machine account is authenticated (`gh auth status`) and "
         "retry; do not re-point the identity with an environment override.",
     )
+
+
+def gh_resolve_pr_base(number):
+    """(base_ref_or_None, detail) for pull request `number`.
+
+    Fails CLOSED on every uncertainty. The base ref is the ONLY thing that
+    separates an authorized internal merge from an unauthorized production
+    merge, so `None` is returned -- and denied by the caller -- whenever the
+    answer is anything other than a well-formed, non-empty `baseRefName`
+    string. Reuses the same subprocess/timeout/cache machinery as the identity
+    probe, so a hung or missing `gh` cannot stall the hook past its budget.
+    """
+    def probe():
+        gh_path = shutil.which("gh")
+        if not gh_path:
+            return None, ("the `gh` CLI is not on PATH, so the pull request's "
+                          "base branch cannot be read at all")
+        rc, out, err = run(
+            [gh_path, "pr", "view", number, "--json", "baseRefName"],
+            timeout=GH_BASE_REF_PROBE_TIMEOUT,
+        )
+        query = f"`gh pr view {number} --json baseRefName`"
+        if rc != 0:
+            detail = ((err or out or "no output").splitlines() or ["no output"])[0][:120]
+            return None, f"{query} failed ({detail})"
+        if not out:
+            return None, f"{query} returned no output"
+        try:
+            data = json.loads(out)
+        except (ValueError, TypeError):
+            return None, f"{query} returned a response that is not valid JSON"
+        if not isinstance(data, dict):
+            return None, f"{query} returned JSON that is not an object"
+        base = data.get("baseRefName")
+        if not isinstance(base, str) or not base.strip():
+            return None, f"{query} returned no usable `baseRefName` field"
+        base = base.strip()
+        return base, f"the pull request's base ref is '{base}'"
+    return _cached(("gh-pr-base", number), probe)
+
+
+def gh_delivery_denial(label, detail, alternative=None):
+    return deny_reason(
+        f"`gh {label}` was denied: {detail}", alternative or GH_DELIVERY_HINT
+    )
+
+
+def check_gh_delivery_pr(noun, verb, argv, start):
+    """Return (denial_or_None, parsed_or_None) for the Delivery-Controller class."""
+    label = f"{noun} {verb}"
+    spec = GH_DELIVERY_PR_COMMANDS[(noun, verb)]
+
+    # Checked on the RAW tokens, before anything else, so the message names the
+    # real reason rather than "unknown option" -- and so that it fires on
+    # `gh pr merge --admin` (no PR number) too. Abbreviations (`--adm`) are
+    # already unreachable: they are unknown options in the table below.
+    for token in argv[start:]:
+        if token == "--admin" or token.startswith("--admin="):
+            return deny_reason(
+                f"`gh {label} --admin` is denied unconditionally. "
+                f"{GH_ADMIN_FLAG_NOTE}",
+                "merge without `--admin`, after the required checks and "
+                "independent reviews have actually passed.",
+            ), None
+
+    parsed = parse_argv(argv, spec, start=start)
+    if parsed.error_kind:
+        return option_denial("gh", label, parsed, GH_DELIVERY_HINT), parsed
+
+    if len(parsed.positionals) != 1:
+        if not parsed.positionals:
+            return gh_delivery_denial(
+                label,
+                "it names no pull request. A bare `gh pr merge` acts on "
+                "whatever pull request the CURRENT BRANCH happens to have -- "
+                "the same class of accident as a bare `git push` following an "
+                "implicit upstream -- so the guard will not infer the target.",
+            ), parsed
+        return gh_delivery_denial(
+            label,
+            f"it supplies {len(parsed.positionals)} positional argument(s); "
+            "exactly one explicit pull-request NUMBER is required so that the "
+            "base ref can be verified for a single, named pull request.",
+        ), parsed
+
+    number = parsed.positionals[0]
+    if not GH_PR_NUMBER_RE.match(number):
+        return gh_delivery_denial(
+            label,
+            f"'{number}' is not a plain pull-request number. A URL or a branch "
+            "name would make the guard resolve the target differently from the "
+            "way it verifies the base ref, so only a decimal number is "
+            "accepted.",
+        ), parsed
+
+    if verb == "merge":
+        methods = [flag for flag in GH_PR_MERGE_METHOD_FLAGS if parsed.has(flag)]
+        if len(methods) != 1:
+            detail = (
+                "it names no merge method, so the method would come from the "
+                "repository default or an interactive prompt the guard cannot "
+                "see"
+                if not methods else
+                f"it names {len(methods)} merge methods ({', '.join(methods)}), "
+                "so which one would apply is ambiguous"
+            )
+            return gh_delivery_denial(
+                label,
+                f"{detail}. The repository-approved merge methods are "
+                f"{' and '.join('`%s`' % f for f in GH_PR_MERGE_METHOD_FLAGS)}; "
+                "`--rebase` rewrites the commits it lands and is not approved.",
+            ), parsed
+
+    if verb == "edit" and not parsed.has("--body-file"):
+        return gh_delivery_denial(
+            label,
+            "`gh pr edit` is allowed only in its `--body-file <path>` form. "
+            "Every other `pr edit` option changes something else about the "
+            "pull request -- `--base` in particular RETARGETS it, which would "
+            "move a verified `develop` pull request onto `main`.",
+        ), parsed
+
+    ok, detail = verify_actor()
+    if not ok:
+        return gh_identity_denial(label, detail), parsed
+
+    base, base_detail = gh_resolve_pr_base(number)
+    if base is None:
+        return deny_reason(
+            f"`gh {label} {number}` was denied because the pull request's base "
+            f"ref could NOT be determined: {base_detail}. This class is allowed "
+            f"only against a base ref positively verified as "
+            f"`{GH_DELIVERY_BASE_REF}`, and an unverifiable base is treated "
+            "exactly like a forbidden one. The guard does not infer the base, "
+            "does not fall back to a default, and does not allow on doubt: a "
+            "merge is irreversible from the agent's side, so 'unknown' must "
+            "never mean 'allowed'.",
+            "confirm `gh` is authenticated and reachable, then re-run; if the "
+            "pull request number is wrong, correct it. Do not work around the "
+            "check.",
+        ), parsed
+    if base != GH_DELIVERY_BASE_REF:
+        production = ""
+        if base in PROTECTED_BRANCHES:
+            production = (
+                " That is the PRODUCTION branch: only a release pull request "
+                "from `develop` reaches `main`, and reviewing and merging it "
+                "is the Human Owner's, never an agent's "
+                "(CLAUDE.md sections 3 and 9)."
+            )
+        return deny_reason(
+            f"`gh {label} {number}` targets a pull request whose base ref is "
+            f"'{base}', not `{GH_DELIVERY_BASE_REF}` ({base_detail}).{production} "
+            "The Owner's 2026-08-28 decision delegates to the Delivery "
+            f"Controller exactly one merge target -- `{GH_DELIVERY_BASE_REF}` "
+            "-- and nothing else in this family is waivable.",
+            "leave this pull request to the Human Owner; the Delivery "
+            f"Controller merges only pull requests based on "
+            f"`{GH_DELIVERY_BASE_REF}`.",
+        ), parsed
+    return None, parsed
 
 
 def normalize_api_endpoint(endpoint):
@@ -2105,11 +2431,17 @@ def classify_gh(argv):
         if not ok:
             return gh_identity_denial(f"{noun} {verb}", detail), data, text
         return None, data, text
+    if key in GH_DELIVERY_PR_COMMANDS:
+        denial, parsed = check_gh_delivery_pr(noun, verb, argv, i + 2)
+        if parsed is None:
+            return denial, set(), set()
+        data, text = argv_index_sets(parsed)
+        return denial, data, text
     if not verb:
         return gh_family_denial(
             f"`gh {noun}` was called without one of the enumerated read verbs."
         ), set(), set()
-    if key in (("pr", "merge"), ("pr", "close"), ("pr", "reopen"), ("pr", "ready")):
+    if key in (("pr", "close"), ("pr", "reopen")):
         return deny_reason(
             f"`gh {noun} {verb}` is denied: {GH_MERGE_NOTE}",
             "report the evidence in the pull request and leave the state change "
@@ -2119,9 +2451,12 @@ def classify_gh(argv):
         f"`gh {noun} {verb}` is not an enumerated operation.",
         "reads (`pr view/list/diff/checks`, `issue view/list`, `repo view`, "
         "`release view/list`, `label list`, `run/workflow view/list`, "
-        "`auth status`, `config get/list`, `alias list`, `gh api` GET) and the "
-        "draft-PR / issue-creation / comment grammars are the whole allowed "
-        "surface. Repository administration -- visibility, collaborators, "
+        "`auth status`, `config get/list`, `alias list`, `gh api` GET), the "
+        "draft-PR / issue-creation / comment grammars, and the "
+        "Delivery-Controller class (`pr edit --body-file`, `pr ready`, "
+        "`pr merge`, each only against a base ref that verifies as "
+        "`develop`) are the whole allowed surface. Repository administration "
+        "-- visibility, collaborators, "
         "rulesets, default branch, security settings, secrets, workflows, "
         "releases -- is outside every agent's authority regardless of work "
         "order wording, and belongs to the Owner directly on GitHub.",

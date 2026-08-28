@@ -1,7 +1,7 @@
 # Definition of Ready
 
-**Status:** Draft — pending BOOT-001 merge (proposed as part of BOOT-001; in
-force once the Owner merges BOOT-001) · **Owner of this document:** Project
+**Status:** Draft — pending BOOT-001 integration (proposed as part of BOOT-001;
+in force once BOOT-001 is merged into `develop`) · **Owner of this document:** Project
 Scribe
 
 A work order is **ready to start** implementation only when all of the

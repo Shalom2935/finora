@@ -60,26 +60,35 @@ belong in any summary of this cycle.
 | [`BOOT-001-security-review.md`](BOOT-001-security-review.md) | `security-reviewer` | **FAIL** | 9 findings (2 Critical, 3 High, 2 Medium, 1 Low, 1 Informational) — 7 resolved, 1 partial, 1 unresolved by design |
 | [`BOOT-001-failure-review.md`](BOOT-001-failure-review.md) | `failure-reviewer` | **FAIL (must return to implementer)** | 22 findings (1 Blocker, 4 High, 9 Medium, 7 Low, 1 Informational) plus residual risks R1–R8 — 20 resolved or escalated; FR-01(b) open and unaccepted |
 
-**BOOT-001 is not merge-ready and not push-permitted, and a further re-review is
-required** before any completion claim; each report states that its findings
-close only when the role that filed them re-verifies them. See
+**BOOT-001 is not merge-ready, and a further re-review is required** before any
+completion claim; each report states that its findings close only when the role
+that filed them re-verifies them. See
 [`docs/status/BOOT-001-status.md`](../status/BOOT-001-status.md).
 
-**Publication is gated.** Per
-[ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md) §2, the
-work branch is **not pushed before a final independent PASS** from all three
-roles — the push, not the PR and not the merge, is the publication event in a
-public repository.
+**Reviews run against the pull request, and they gate the merge.** Per the
+**Human Owner's correction of 2026-08-28** (a dated amendment to
+[ADR-0005](../decisions/ADR-0005-public-repository-disclosure-policy.md), which
+supersedes its §2): implementers commit frequently and push continuously, the
+draft PR to `develop` is opened after the first meaningful push and kept
+updated, the three independent reviews are performed **on the PR**, findings are
+assigned to the **responsible implementation agents**, and the **reviews rerun**
+after each fix. **`develop` is merged — by the ACET Delivery Controller — only
+once all required checks and independent reviews PASS.** Nothing before that
+merge is gated by a review. BOOT-001 is currently pushed at commit
+`3193032a252e87b97d9dd531085521265bfb57af` with draft PR
+[#2](https://github.com/Shalom2935/finora/pull/2) open.
 
 **A redaction each reviewer owns.** ADR-0005 §3 removes host/account-specific
-operational detail that provides no public value. The Scribe executed that in
-the records it owns; **the same detail is in all three reports, and only their
-authors may edit them**, so each reviewer redacts its own during the next review
-cycle. The security review's own analysis (§10.6.2) is that a partial redaction
-is security theatre, so this is a precondition of the push gate, not a
-tidy-up. What stays public is unambiguous: the controls, the guard, and the
-regression suite — **security may never depend on hiding the hook
-implementation** (ADR-0005 §5).
+operational detail that provides no public value, and **§3 is fully in force** —
+it now binds at **every** push. The Scribe executed it in the records it owns;
+**the same detail is in all three reports, and only their authors may edit
+them**, so each reviewer redacts its own during the next review cycle. The
+security review's own analysis (§10.6.2) is that a partial redaction is security
+theatre — and since the branch is now pushed continuously, **that detail is
+already public**, which makes the reviewer-owned redaction more urgent, not less.
+What stays public is unambiguous: the controls, the guard, and the regression
+suite — **security may never depend on hiding the hook implementation**
+(ADR-0005 §5).
 
 All reports were produced in contexts independent of the implementer and of each
 other. Verdicts and counts above are quoted from the reports; **the reports
