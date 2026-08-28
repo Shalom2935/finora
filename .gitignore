@@ -1,0 +1,29 @@
+# Local tool/runtime state (e.g. gh CLI writing device-id state into the
+# working directory instead of $HOME in some environments). Never commit
+# machine-local state — see docs/security/secrets-policy.md.
+.local/
+
+# Secrets. No real .env file is ever expected to be committed in this
+# repository. Conventional placeholder templates ARE committed on purpose:
+# they document which variables exist without carrying any value, and they
+# must stay visible to `git status` so the PR's changed-file evidence is
+# complete. The PreToolUse guard applies the matching exemption
+# (SECRET_PATH_EXEMPT_SUFFIXES in .claude/hooks/pre_tool_use_guard.py), so a
+# template is both committable and readable while a real .env is neither.
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+!.env.template
+!.env.*.template
+!.env.dist
+!.env.*.dist
+
+# OS cruft
+.DS_Store
+
+# Python bytecode cache (created by python3 -m py_compile / running scripts)
+__pycache__/
+*.pyc
